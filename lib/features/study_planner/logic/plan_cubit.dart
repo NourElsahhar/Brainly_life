@@ -217,6 +217,18 @@ class PlanCubit extends Cubit<PlanState> {
     await _update(moved);
   }
 
+  /// The days a session can move to: today to the last day of the plan.
+  List<String> get rescheduleDays {
+    final plan = state.plan;
+    if (plan == null) return const [];
+    final endKey = DateKeyUtils.toDateKey(plan.endDate, timezone: _timezone);
+    return [for (final day in PlannerDay.range(_todayKey, endKey)) day.dateKey];
+  }
+
+  /// The local start minute of [session] (0 = midnight).
+  int startMinuteOf(StudySession session) =>
+      LocalTime.minuteOfDay(session.startAt, timezone: _timezone);
+
   Future<void> _update(StudySession session) async {
     final result = await _repository.updateSession(session);
     if (isClosed) return;
