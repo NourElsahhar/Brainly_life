@@ -11,6 +11,7 @@ import 'package:brainly_life/features/study_planner/logic/plan_generation_servic
 import 'package:brainly_life/features/study_planner/presentation/screens/plan_preview_screen.dart';
 import 'package:brainly_life/features/study_planner/presentation/study_planner_paths.dart';
 import 'package:brainly_life/features/study_planner/presentation/screens/study_plan_screen.dart';
+import 'package:brainly_life/features/study_planner/presentation/screens/session_detail_screen.dart';
 import 'package:go_router/go_router.dart';
 
 final List<RouteBase> studyPlannerRoutes = [
@@ -36,6 +37,11 @@ final List<RouteBase> studyPlannerRoutes = [
                 PlanPreviewScreen(generated: state.extra! as GeneratedPlan),
           ),
         ],
+      ),
+      GoRoute(
+        path: 'sessions/:sessionId',
+        builder: (context, state) =>
+            SessionDetailScreen(sessionId: state.pathParameters['sessionId']!),
       ),
       GoRoute(
         path: 'subjects',

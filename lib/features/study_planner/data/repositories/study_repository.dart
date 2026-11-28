@@ -71,6 +71,11 @@ abstract class StudyRepository {
     required String toDateKey,
   });
 
+  /// One live session (the Session detail screen). Emits again after every
+  /// change, and null when the session is deleted. Cancel the subscription
+  /// in the Cubit's `close()`.
+  Stream<Result<StudySession?>> watchSession(String sessionId);
+
   Future<Result<StudySession>> updateSession(StudySession session);
 
   Future<Result<void>> deleteSession(String sessionId);

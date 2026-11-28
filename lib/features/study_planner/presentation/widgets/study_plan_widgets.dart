@@ -3,6 +3,7 @@ import 'package:brainly_life/core/utils/date_key_utils.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
 import 'package:brainly_life/features/study_planner/data/models/study_enums.dart';
 import 'package:flutter/material.dart';
+import 'package:brainly_life/features/study_planner/data/models/study_session_model.dart';
 import 'package:intl/intl.dart';
 
 /// "Planned", "Done", ...
@@ -12,6 +13,13 @@ String sessionStatusLabel(SessionStatus status) => switch (status) {
   SessionStatus.skipped => 'Skipped',
   SessionStatus.missed => 'Missed',
 };
+
+/// "45 min", or "25 of 45 min" while the focus timer has recorded part of
+/// an open session.
+String sessionMinutesLabel(StudySession session) =>
+    session.actualMinutes > 0 && session.status != SessionStatus.done
+    ? '${session.actualMinutes} of ${session.plannedMinutes} min'
+    : '${session.plannedMinutes} min';
 
 /// "14 – 20 Nov", or "28 Nov – 4 Dec" across two months.
 String formatWeekRange(String firstDateKey, String lastDateKey) {

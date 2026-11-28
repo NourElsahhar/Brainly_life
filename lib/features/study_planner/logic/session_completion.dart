@@ -22,6 +22,11 @@ abstract final class SessionCompletion {
   static int minutesToFinish(StudySession session) =>
       (session.plannedMinutes * minShareToFinish).ceil();
 
+  /// Focus minutes count only for sessions that are still open.
+  static bool canFocus(StudySession session) =>
+      session.status == SessionStatus.planned ||
+      session.status == SessionStatus.missed;
+
   static bool canFinish(StudySession session) =>
       session.status != SessionStatus.done &&
       session.actualMinutes >= minutesToFinish(session);
