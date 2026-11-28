@@ -102,7 +102,9 @@ class AiPlanGenerationService implements PlanGenerationService {
       promptVersion: StudyPlanPayloadBuilder.promptVersion,
       constraints: request.constraints,
     );
-    return Result.success(GeneratedPlan(plan: plan, sessions: sessions));
+    return Result.success(
+      GeneratedPlan(plan: plan, sessions: sessions, request: request),
+    );
   }
 
   DateTime _dayStart(String dateKey) =>

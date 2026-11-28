@@ -40,6 +40,18 @@ final _generated = GeneratedPlan(
     ),
   ),
   sessions: const [],
+  request: const StudyPlanRequest(
+    payload: {},
+    days: [],
+    subjects: [],
+    topics: [],
+    constraints: PlanConstraints(
+      minutesPerWeekday: {},
+      daysOff: {},
+      maxSessionMinutes: 45,
+      breakMinutes: 10,
+    ),
+  ),
 );
 
 void main() {

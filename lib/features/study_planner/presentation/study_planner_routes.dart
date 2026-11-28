@@ -7,6 +7,9 @@ import 'package:brainly_life/features/study_planner/presentation/screens/subject
 import 'package:brainly_life/features/study_planner/presentation/screens/subjects_screen.dart';
 import 'package:brainly_life/features/study_planner/presentation/screens/topic_form_screen.dart';
 import 'package:brainly_life/features/study_planner/presentation/screens/plan_wizard_screen.dart';
+import 'package:brainly_life/features/study_planner/logic/plan_generation_service.dart';
+import 'package:brainly_life/features/study_planner/presentation/screens/plan_preview_screen.dart';
+import 'package:brainly_life/features/study_planner/presentation/study_planner_paths.dart';
 import 'package:go_router/go_router.dart';
 
 final List<RouteBase> studyPlannerRoutes = [
@@ -20,6 +23,18 @@ final List<RouteBase> studyPlannerRoutes = [
         path: 'new-plan',
         builder: (context, state) =>
             PlanWizardScreen(subjectId: state.uri.queryParameters['subjectId']),
+        routes: [
+          // The plan comes in `extra`. Without it (a restart, a typed
+          // link) there is nothing to preview, so go back to the wizard.
+          GoRoute(
+            path: 'preview',
+            redirect: (context, state) => state.extra is GeneratedPlan
+                ? null
+                : StudyPlannerPaths.newPlan(),
+            builder: (context, state) =>
+                PlanPreviewScreen(generated: state.extra! as GeneratedPlan),
+          ),
+        ],
       ),
       // These must match StudyPlannerPaths. 'subjects/new' comes first, so
       // "new" is never read as a subject id.

@@ -23,6 +23,7 @@ import 'package:brainly_life/features/study_planner/logic/subject_form_cubit.dar
 import 'package:brainly_life/features/study_planner/logic/subjects_cubit.dart';
 import 'package:brainly_life/features/study_planner/logic/topic_form_cubit.dart';
 import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+import 'package:brainly_life/features/study_planner/logic/plan_preview_cubit.dart';
 import 'package:get_it/get_it.dart';
 
 /// The signed-in user's `settings.timezone`, or the default when nobody is
@@ -87,6 +88,16 @@ void registerStudyPlannerFeature(GetIt getIt, {required bool useMocks}) {
         clock: const Clock(),
         timezone: studyPlannerTimezone(getIt),
       ),
+    ),
+  );
+
+  // The preview gets the plan the wizard made:
+  //   getIt<PlanPreviewCubit>(param1: generatedPlan)
+  getIt.registerFactoryParam<PlanPreviewCubit, GeneratedPlan, void>(
+    (generated, _) => PlanPreviewCubit(
+      getIt<StudyRepository>(),
+      generated: generated,
+      timezone: studyPlannerTimezone(getIt),
     ),
   );
 }
