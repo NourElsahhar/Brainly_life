@@ -31,6 +31,7 @@ class AiPlanGenerationService implements PlanGenerationService {
     required this._repository,
     required this._timezone,
     this._clock = const Clock(),
+    this._debugLog,
   });
 
   /// Saved as the plan title. The user does not type one in the wizard.
@@ -40,6 +41,11 @@ class AiPlanGenerationService implements PlanGenerationService {
   final StudyRepository _repository;
   final String _timezone;
   final Clock _clock;
+
+  /// Prints why an AI answer was rejected, in debug builds only (the DI
+  /// passes `debugPrint`). Only problem names are logged, never the
+  /// payload or the answer (Master Document C.6).
+  final void Function(String message)? _debugLog;
 
   @override
   Future<Result<GeneratedPlan>> generate(StudyPlanRequest request) async {
@@ -60,7 +66,8 @@ class AiPlanGenerationService implements PlanGenerationService {
     try {
       sessions = StudyPlanResponseParser(timezone: _timezone)
           .parse(data, planId: planId, newSessionId: _repository.newSessionId);
-    } on FormatException {
+    } on FormatException catch (error) {
+      _debugLog?.call('[StudyPlan] bad answer shape: ${error.message}');
       return Result.failure(AiGatewayFailure(AiErrorCode.invalidResponse));
     }
 
@@ -76,6 +83,12 @@ class AiPlanGenerationService implements PlanGenerationService {
       days: request.days,
     );
     if (!validation.isValid) {
+      _debugLog?.call(
+        '[StudyPlan] plan rejected: '
+        '${validation.types.map((type) => type.name).join(', ')} '
+        '(${validation.violations.length} problems, '
+        '${sessions.length} sessions)',
+      );
       return Result.failure(AiGatewayFailure(AiErrorCode.invalidResponse));
     }
 

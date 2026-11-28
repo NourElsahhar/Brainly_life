@@ -188,6 +188,23 @@ void main() {
     }
   });
 
+  test('logs only the problem names when a plan is rejected', () async {
+    final logs = <String>[];
+    final service = AiPlanGenerationService(
+      aiClient: answering(answer([session('2026-11-20', '08:00')])),
+      repository: repository,
+      timezone: _cairo,
+      clock: _clock,
+      debugLog: logs.add,
+    );
+
+    await service.generate(request);
+
+    expect(logs, hasLength(1));
+    expect(logs.single, contains('sessionInPast'));
+    expect(logs.single, isNot(contains('Waves'))); // no private data
+  });
+
   test('never saves anything', () async {
     await service(answering(answer([session('2026-11-21', '16:00')])))
         .generate(request);
