@@ -22,6 +22,7 @@ import 'package:brainly_life/features/study_planner/logic/subject_detail_cubit.d
 import 'package:brainly_life/features/study_planner/logic/subject_form_cubit.dart';
 import 'package:brainly_life/features/study_planner/logic/subjects_cubit.dart';
 import 'package:brainly_life/features/study_planner/logic/topic_form_cubit.dart';
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:get_it/get_it.dart';
 
 /// The signed-in user's `settings.timezone`, or the default when nobody is
@@ -75,6 +76,7 @@ void registerStudyPlannerFeature(GetIt getIt, {required bool useMocks}) {
       aiClient: getIt<AiClient>(),
       repository: getIt<StudyRepository>(),
       timezone: studyPlannerTimezone(getIt),
+      debugLog: kDebugMode ? debugPrint : null,
     ),
   );
   getIt.registerFactory(

@@ -53,6 +53,15 @@ class StudyPlanPayloadBuilder {
   static const int maxTopicMinutes = 200 * 60;
   static const int maxSubjectNameLength = 60;
 
+  /// Sessions start at least this long after "now". The AI takes a while to
+  /// answer, so a session at exactly "now" would already be in the past
+  /// when `PlanValidator` checks it, and the whole plan would be rejected.
+  static const int startBufferMinutes = 15;
+
+  /// The earliest start is rounded up to a multiple of this (12:03 + 15
+  /// -> 12:20), so the plan gets tidy times.
+  static const int startRoundingMinutes = 5;
+
   final Clock clock;
   final String timezone;
 
@@ -112,7 +121,9 @@ class StudyPlanPayloadBuilder {
     if (endDate.compareTo(maxEnd) > 0) endDate = maxEnd;
 
     final currentTime = LocalTime.formatTime(
-      LocalTime.minuteOfDay(clock.now(), timezone: timezone),
+      earliestStartMinute(
+        LocalTime.minuteOfDay(clock.now(), timezone: timezone),
+      ),
     );
 
     final payload = <String, Object?>{
@@ -152,6 +163,15 @@ class StudyPlanPayloadBuilder {
       topics: openTopics,
       constraints: constraints,
     );
+  }
+
+  static int earliestStartMinute(int nowMinute) {
+    final withBuffer = nowMinute + startBufferMinutes;
+    final rounded =
+        (withBuffer + startRoundingMinutes - 1) ~/
+        startRoundingMinutes *
+        startRoundingMinutes;
+    return rounded < 24 * 60 ? rounded : 24 * 60 - 1;
   }
 
   /// Subject.priority is 1, 2 or 3 (open team decision 3 in the README).
