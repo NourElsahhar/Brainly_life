@@ -3,24 +3,21 @@ import 'dart:async';
 import 'package:brainly_life/core/errors/result.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
 import 'package:brainly_life/core/utils/week_utils.dart';
-import 'package:brainly_life/features/study_planner/data/models/study_enums.dart';
 import 'package:brainly_life/features/study_planner/data/models/study_session_model.dart';
 import 'package:brainly_life/features/study_planner/data/repositories/study_repository.dart';
 import 'package:brainly_life/features/study_planner/logic/local_time.dart';
 import 'package:brainly_life/features/study_planner/logic/plan_state.dart';
-import 'package:brainly_life/features/study_planner/logic/plan_validator.dart';
-import 'package:brainly_life/features/study_planner/logic/planner_types.dart';
-import 'package:brainly_life/features/study_planner/logic/session_completion.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The weekly study plan (Master Document B.2): a week strip, the sessions
-/// of the selected day, and "mark done", "skip" and "reschedule".
+/// The weekly study plan (Master Document B.2): a week strip and the
+/// sessions of the selected day. Finish, skip and reschedule happen on the
+/// Session detail screen (SessionDetailCubit).
 ///
 /// The sessions of the shown week come from a live stream
-/// (`watchSessions`), so a change anywhere (this screen, the Focus timer,
-/// another device) shows up by itself. The subscription is cancelled when
-/// the week changes and in [close].
+/// (`watchSessions`), so a change anywhere (the detail screen, the Focus
+/// timer, another device) shows up by itself. The subscription is cancelled
+/// when the week changes and in [close].
 class PlanCubit extends Cubit<PlanState> {
   PlanCubit(
     this._repository, {
@@ -131,96 +128,9 @@ class PlanCubit extends Cubit<PlanState> {
         });
   }
 
-  /// "Finish session": closes a session early. Only allowed after the
-  /// Focus timer recorded at least half of it
-  /// ([SessionCompletion.canFinish]); the minutes and the topic progress
-  /// were already saved by the timer. A session that reaches its planned
-  /// minutes is done by itself.
-  Future<void> finishSession(StudySession session) async {
-    if (!SessionCompletion.canFinish(session)) return;
-    await _update(SessionCompletion.finish(session));
-  }
-
-  Future<void> skipSession(StudySession session) async {
-    if (session.status != SessionStatus.planned) return;
-    await _update(session.copyWith(status: SessionStatus.skipped));
-  }
-
-  /// Moves a session to [dateKey] at [startMinute] (minutes after local
-  /// midnight). It becomes `planned` again, so a missed or skipped session
-  /// can be done later.
-  ///
-  /// The move is checked with [PlanValidator] against the other sessions of
-  /// the plan. When it breaks a rule nothing is saved and
-  /// [PlanState.rescheduleProblems] says why.
-  Future<void> rescheduleSession(
-    StudySession session, {
-    required String dateKey,
-    required int startMinute,
-  }) async {
-    final plan = state.plan;
-    if (plan == null ||
-        session.planId != plan.id ||
-        session.status == SessionStatus.done) {
-      return;
-    }
-
-    final moved = session.copyWith(
-      dateKey: dateKey,
-      startAt: LocalTime.toUtc(dateKey, startMinute, timezone: _timezone),
-      status: SessionStatus.planned,
-    );
-
-    final planSessions = await _repository.getSessionsForPlan(plan.id);
-    if (isClosed) return;
-    if (planSessions case Failed(:final failure)) {
-      emit(state.copyWith(actionFailure: failure));
-      return;
-    }
-
-    final endKey = DateKeyUtils.toDateKey(plan.endDate, timezone: _timezone);
-    final validation = PlanValidator(clock: _clock).validate(
-      sessions: [moved],
-      subjectIds: state.subjects.keys.toSet(),
-      topics: state.topics.values.toList(),
-      examDateKeys: {
-        for (final s in state.subjects.values)
-          s.id: DateKeyUtils.toDateKey(s.examDate, timezone: _timezone),
-      },
-      constraints: plan.constraints,
-      days: PlannerDay.range(_todayKey, endKey),
-      existingSessions: [
-        for (final s in planSessions.dataOrNull!)
-          if (s.id != session.id) s,
-      ],
-    );
-    if (!validation.isValid) {
-      emit(state.copyWith(rescheduleProblems: validation.types));
-      return;
-    }
-
-    await _update(moved);
-  }
-
-  /// The days a session can move to: today to the last day of the plan.
-  List<String> get rescheduleDays {
-    final plan = state.plan;
-    if (plan == null) return const [];
-    final endKey = DateKeyUtils.toDateKey(plan.endDate, timezone: _timezone);
-    return [for (final day in PlannerDay.range(_todayKey, endKey)) day.dateKey];
-  }
-
   /// The local start minute of [session] (0 = midnight).
   int startMinuteOf(StudySession session) =>
       LocalTime.minuteOfDay(session.startAt, timezone: _timezone);
-
-  Future<void> _update(StudySession session) async {
-    final result = await _repository.updateSession(session);
-    if (isClosed) return;
-    if (result case Failed(:final failure)) {
-      emit(state.copyWith(actionFailure: failure));
-    }
-  }
 
   @override
   Future<void> close() async {

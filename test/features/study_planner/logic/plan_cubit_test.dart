@@ -12,7 +12,6 @@ import 'package:brainly_life/features/study_planner/data/repositories/study_repo
 import 'package:brainly_life/features/study_planner/logic/local_time.dart';
 import 'package:brainly_life/features/study_planner/logic/plan_cubit.dart';
 import 'package:brainly_life/features/study_planner/logic/plan_state.dart';
-import 'package:brainly_life/features/study_planner/logic/plan_validator.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -178,33 +177,6 @@ void main() {
     expect(cubit.state.selectedSessions.map((s) => s.id), ['tomorrow']);
   });
 
-  test(
-    'finishSession needs half of the session from the focus timer',
-    () async {
-      await addPlan();
-      await cubit.load();
-      await _settle();
-
-      // No focus minutes yet: nothing happens.
-      await cubit.finishSession(sessionById('today'));
-      await _settle();
-      expect(sessionById('today').status, SessionStatus.planned);
-
-      // The Focus timer (M4) records 25 of 45 minutes through the port.
-      await repository.addActualMinutes(studySessionId: 'today', minutes: 25);
-      await _settle();
-      expect(sessionById('today').actualMinutes, 25);
-
-      await cubit.finishSession(sessionById('today'));
-      await _settle();
-
-      expect(sessionById('today').status, SessionStatus.done);
-      expect(sessionById('today').actualMinutes, 25);
-      final topic = (await repository.getTopics()).dataOrNull!.single;
-      expect(topic.completedMinutes, 25);
-    },
-  );
-
   test('a session is done by itself when focus reaches its minutes', () async {
     await addPlan();
     await cubit.load();
@@ -216,66 +188,5 @@ void main() {
 
     expect(sessionById('today').status, SessionStatus.done);
     expect(sessionById('today').actualMinutes, 45);
-  });
-
-  test('skipSession marks it skipped', () async {
-    await addPlan();
-    await cubit.load();
-    await _settle();
-
-    await cubit.skipSession(sessionById('tomorrow'));
-    await _settle();
-
-    expect(sessionById('tomorrow').status, SessionStatus.skipped);
-  });
-
-  test('a missed session can be moved to a free time later', () async {
-    await addPlan();
-    await cubit.load();
-    await _settle();
-
-    await cubit.rescheduleSession(
-      sessionById('yesterday'),
-      dateKey: '2026-11-20',
-      startMinute: 19 * 60,
-    );
-    await _settle();
-
-    final moved = sessionById('yesterday');
-    expect(moved.dateKey, '2026-11-20');
-    expect(moved.status, SessionStatus.planned);
-    expect(cubit.state.rescheduleProblems, isEmpty);
-  });
-
-  test('a reschedule that breaks a rule is refused with the reason', () async {
-    await addPlan();
-    await cubit.load();
-    await _settle();
-
-    // 17:15 tomorrow overlaps the 17:00 session.
-    await cubit.rescheduleSession(
-      sessionById('today'),
-      dateKey: '2026-11-20',
-      startMinute: 17 * 60 + 15,
-    );
-    expect(
-      cubit.state.rescheduleProblems,
-      contains(PlanViolationType.overlappingSessions),
-    );
-
-    // 08:00 today has already passed.
-    await cubit.rescheduleSession(
-      sessionById('today'),
-      dateKey: '2026-11-19',
-      startMinute: 8 * 60,
-    );
-    expect(
-      cubit.state.rescheduleProblems,
-      contains(PlanViolationType.sessionInPast),
-    );
-
-    await _settle();
-    expect(sessionById('today').dateKey, '2026-11-19');
-    expect(sessionById('today').startAt.toUtc().hour, 15);
   });
 }

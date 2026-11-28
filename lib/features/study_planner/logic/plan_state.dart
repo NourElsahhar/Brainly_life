@@ -3,7 +3,6 @@ import 'package:brainly_life/features/study_planner/data/models/study_plan_model
 import 'package:brainly_life/features/study_planner/data/models/study_session_model.dart';
 import 'package:brainly_life/features/study_planner/data/models/subject_model.dart';
 import 'package:brainly_life/features/study_planner/data/models/topic_model.dart';
-import 'package:brainly_life/features/study_planner/logic/plan_validator.dart';
 import 'package:equatable/equatable.dart';
 
 enum PlanViewStatus {
@@ -32,7 +31,6 @@ class PlanState extends Equatable {
     this.topics = const {},
     this.failure,
     this.actionFailure,
-    this.rescheduleProblems = const {},
   });
 
   final PlanViewStatus status;
@@ -58,12 +56,7 @@ class PlanState extends Equatable {
   /// Loading failed (status [PlanViewStatus.error]).
   final Failure? failure;
 
-  /// Complete, skip or reschedule failed. The week stays as it was; the
-  /// screen shows a snackbar.
   final Failure? actionFailure;
-
-  /// Why the last reschedule was refused (empty when it worked).
-  final Set<PlanViolationType> rescheduleProblems;
 
   List<StudySession> sessionsOn(String dateKey) => [
     for (final s in sessions)
@@ -98,7 +91,6 @@ class PlanState extends Equatable {
     Map<String, Topic>? topics,
     Failure? failure,
     Failure? actionFailure,
-    Set<PlanViolationType>? rescheduleProblems,
   }) {
     return PlanState(
       status: status ?? this.status,
@@ -113,7 +105,6 @@ class PlanState extends Equatable {
       // that does not set them again.
       failure: failure,
       actionFailure: actionFailure,
-      rescheduleProblems: rescheduleProblems ?? const {},
     );
   }
 
@@ -129,6 +120,5 @@ class PlanState extends Equatable {
     topics,
     failure,
     actionFailure,
-    rescheduleProblems,
   ];
 }
