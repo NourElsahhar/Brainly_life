@@ -4,16 +4,22 @@ import 'package:brainly_life/features/study_planner/data/models/study_session_mo
 import 'package:brainly_life/features/study_planner/logic/study_plan_payload.dart';
 import 'package:equatable/equatable.dart';
 
-/// A plan the AI made and `PlanValidator` accepted. Nothing is saved yet:
-/// the user sees it in the preview first.
 class GeneratedPlan extends Equatable {
-  const GeneratedPlan({required this.plan, required this.sessions});
+  const GeneratedPlan({
+    required this.plan,
+    required this.sessions,
+    required this.request,
+  });
 
   final StudyPlan plan;
   final List<StudySession> sessions;
 
+  /// What was sent to the AI. The preview needs it to check the user's
+  /// edits with the same rules, and to show subject and topic names.
+  final StudyPlanRequest request;
+
   @override
-  List<Object?> get props => [plan, sessions];
+  List<Object?> get props => [plan, sessions, request];
 }
 
 /// Makes a study plan with AI (Master Document B.2, task 13).
