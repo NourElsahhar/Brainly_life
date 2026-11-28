@@ -178,22 +178,44 @@ void main() {
     expect(cubit.state.selectedSessions.map((s) => s.id), ['tomorrow']);
   });
 
-  test('completeSession marks it done and adds the topic progress', () async {
+  test(
+    'finishSession needs half of the session from the focus timer',
+    () async {
+      await addPlan();
+      await cubit.load();
+      await _settle();
+
+      // No focus minutes yet: nothing happens.
+      await cubit.finishSession(sessionById('today'));
+      await _settle();
+      expect(sessionById('today').status, SessionStatus.planned);
+
+      // The Focus timer (M4) records 25 of 45 minutes through the port.
+      await repository.addActualMinutes(studySessionId: 'today', minutes: 25);
+      await _settle();
+      expect(sessionById('today').actualMinutes, 25);
+
+      await cubit.finishSession(sessionById('today'));
+      await _settle();
+
+      expect(sessionById('today').status, SessionStatus.done);
+      expect(sessionById('today').actualMinutes, 25);
+      final topic = (await repository.getTopics()).dataOrNull!.single;
+      expect(topic.completedMinutes, 25);
+    },
+  );
+
+  test('a session is done by itself when focus reaches its minutes', () async {
     await addPlan();
     await cubit.load();
     await _settle();
 
-    await cubit.completeSession(sessionById('today'));
+    await repository.addActualMinutes(studySessionId: 'today', minutes: 25);
+    await repository.addActualMinutes(studySessionId: 'today', minutes: 20);
     await _settle();
 
-    final done = sessionById('today');
-    expect(done.status, SessionStatus.done);
-    expect(done.actualMinutes, 45);
-    final topic = cubit.state.topics[done.topicId]!;
-    expect(topic.completedMinutes, 45);
-    expect(topic.status, TopicStatus.inProgress);
-    final saved = (await repository.getTopics()).dataOrNull!.single;
-    expect(saved.completedMinutes, 45);
+    expect(sessionById('today').status, SessionStatus.done);
+    expect(sessionById('today').actualMinutes, 45);
   });
 
   test('skipSession marks it skipped', () async {

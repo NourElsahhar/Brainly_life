@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:brainly_life/core/errors/failure.dart';
 import 'package:brainly_life/core/errors/result.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
 import 'package:brainly_life/core/utils/week_utils.dart';
@@ -132,28 +131,14 @@ class PlanCubit extends Cubit<PlanState> {
         });
   }
 
-  /// "Mark as done": the session and its topic progress, saved together.
-  Future<void> completeSession(StudySession session) async {
-    if (session.status != SessionStatus.planned &&
-        session.status != SessionStatus.missed) {
-      return;
-    }
-    final topic = state.topics[session.topicId];
-    if (topic == null) {
-      emit(state.copyWith(actionFailure: const NotFoundFailure()));
-      return;
-    }
-
-    final done = SessionCompletion.complete(session, topic);
-    final result = await _repository.completeSession(done.session, done.topic);
-    if (isClosed) return;
-
-    if (result case Failed(:final failure)) {
-      emit(state.copyWith(actionFailure: failure));
-      return;
-    }
-    // The stream brings the session; the topic is updated here.
-    emit(state.copyWith(topics: {...state.topics, topic.id: done.topic}));
+  /// "Finish session": closes a session early. Only allowed after the
+  /// Focus timer recorded at least half of it
+  /// ([SessionCompletion.canFinish]); the minutes and the topic progress
+  /// were already saved by the timer. A session that reaches its planned
+  /// minutes is done by itself.
+  Future<void> finishSession(StudySession session) async {
+    if (!SessionCompletion.canFinish(session)) return;
+    await _update(SessionCompletion.finish(session));
   }
 
   Future<void> skipSession(StudySession session) async {

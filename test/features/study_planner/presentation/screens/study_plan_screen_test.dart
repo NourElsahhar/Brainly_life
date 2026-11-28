@@ -131,16 +131,28 @@ void main() {
     expect(find.text('Wednesday · No sessions'), findsOneWidget);
   });
 
-  testWidgets('Mark as done from the session sheet', (tester) async {
+  testWidgets('Finish appears only after half of the session with focus', (
+    tester,
+  ) async {
     await addPlan();
     await pumpScreen(tester);
 
     await tester.tap(find.text('Forces'));
     await tester.pumpAndSettle();
-    expect(find.text('Mark as done'), findsOneWidget);
-    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('Start focus session'), findsOneWidget);
+    expect(find.textContaining('Finish session'), findsNothing);
+    expect(find.textContaining('Study at least 23 min'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10)); // close the sheet
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Mark as done'));
+    // The Focus timer (M4) records 25 minutes through the port.
+    await repository.addActualMinutes(studySessionId: 'today', minutes: 25);
+    await tester.pumpAndSettle();
+    expect(find.text('5:00 PM · 25 of 45 min'), findsOneWidget);
+
+    await tester.tap(find.text('Forces'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finish session (25 of 45 min)'));
     await tester.pumpAndSettle();
 
     expect(find.text('Done'), findsOneWidget);

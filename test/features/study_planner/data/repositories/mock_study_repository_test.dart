@@ -305,51 +305,32 @@ void main() {
       expect(missing.failureOrNull, isA<NotFoundFailure>());
     });
 
-    test('completeSession saves the session and its topic', () async {
+    test('focus minutes also count for the topic; the session is done '
+        'when it reaches its planned minutes', () async {
       final repository = _sampleRepository();
-      final session = (await repository.getSessionsForPlan('plan_sample'))
+      Future<StudySession> session() async =>
+          (await repository.getSessionsForPlan('plan_sample')).dataOrNull!
+              .firstWhere((s) => s.id == 'session_today_1');
+      Future<Topic> deadlocks() async => (await repository.getTopics())
           .dataOrNull!
-          .firstWhere((s) => s.id == 'session_today_1');
-      final topic = (await repository.getTopics()).dataOrNull!.firstWhere(
-        (t) => t.id == 'topic_os_deadlocks',
-      );
+          .firstWhere((t) => t.id == 'topic_os_deadlocks');
 
-      final result = await repository.completeSession(
-        session.copyWith(status: SessionStatus.done, actualMinutes: 60),
-        topic.copyWith(completedMinutes: 120),
+      // 60 planned minutes; the topic has 60 of 180 done.
+      await repository.addActualMinutes(
+        studySessionId: 'session_today_1',
+        minutes: 25,
       );
-      final sessions = (await repository.getSessionsForPlan('plan_sample'))
-          .dataOrNull!;
-      final topics = (await repository.getTopics()).dataOrNull!;
+      expect((await session()).actualMinutes, 25);
+      expect((await session()).status, SessionStatus.planned);
+      expect((await deadlocks()).completedMinutes, 85);
 
-      expect(result.isSuccess, isTrue);
-      expect(
-        sessions.firstWhere((s) => s.id == 'session_today_1').status,
-        SessionStatus.done,
+      await repository.addActualMinutes(
+        studySessionId: 'session_today_1',
+        minutes: 35,
       );
-      expect(
-        topics.firstWhere((t) => t.id == 'topic_os_deadlocks').completedMinutes,
-        120,
-      );
-    });
-
-    test('completeSession rejects an unknown id or another topic', () async {
-      final repository = _sampleRepository();
-      final topics = (await repository.getTopics()).dataOrNull!;
-      final deadlocks = topics.firstWhere((t) => t.id == 'topic_os_deadlocks');
-      final memory = topics.firstWhere((t) => t.id == 'topic_os_memory');
-      final session = (await repository.getSessionsForPlan('plan_sample'))
-          .dataOrNull!
-          .firstWhere((s) => s.id == 'session_today_1');
-
-      final missing = await repository.completeSession(
-        _session('x', 'plan_x'),
-        deadlocks,
-      );
-      final wrongTopic = await repository.completeSession(session, memory);
-
-      expect(missing.failureOrNull, isA<NotFoundFailure>());
-      expect(wrongTopic.failureOrNull, isA<ValidationFailure>());
+      expect((await session()).status, SessionStatus.done);
+      expect((await deadlocks()).completedMinutes, 120);
+      expect((await deadlocks()).status, TopicStatus.inProgress);
     });
     test('addActualMinutes adds to the minutes already studied', () async {
       final repository = _sampleRepository();

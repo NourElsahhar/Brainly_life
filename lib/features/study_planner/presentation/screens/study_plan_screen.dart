@@ -10,6 +10,7 @@ import 'package:brainly_life/features/study_planner/presentation/study_planner_p
 import 'package:brainly_life/features/study_planner/presentation/widgets/plan_preview_widgets.dart';
 import 'package:brainly_life/features/study_planner/presentation/widgets/study_plan_widgets.dart';
 import 'package:brainly_life/features/study_planner/presentation/widgets/topic_tile.dart';
+import 'package:brainly_life/features/study_planner/logic/session_completion.dart';
 import 'package:brainly_life/injection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -30,7 +31,7 @@ class StudyPlanScreen extends StatelessWidget {
   }
 }
 
-enum _SessionAction { focus, done, reschedule, skip }
+enum _SessionAction { focus, finish, reschedule, skip }
 
 class StudyPlanView extends StatelessWidget {
   const StudyPlanView({super.key});
@@ -86,8 +87,8 @@ class StudyPlanView extends StatelessWidget {
         await context.push<Object?>(
           AppRoutes.focusPath(studySessionId: session.id),
         );
-      case _SessionAction.done:
-        await cubit.completeSession(session);
+      case _SessionAction.finish:
+        await cubit.finishSession(session);
       case _SessionAction.skip:
         await cubit.skipSession(session);
       case _SessionAction.reschedule:
@@ -217,14 +218,14 @@ class _Week extends StatelessWidget {
             topicTitle: state.topics[session.topicId]?.title ?? 'Topic',
             timeLabel:
                 '${formatClockTime(cubit.startMinuteOf(session))} · '
-                '${session.plannedMinutes} min',
+                '${_minutesLabel(session)}',
             color: Color(
               state.subjects[session.subjectId]?.colorValue ??
                   p.iconMuted.toARGB32(),
             ),
             status: session.status,
             onTap: () => onOpenSession(session),
-            onStartFocus: session.status == SessionStatus.planned
+            onStartFocus: _canFocus(session)
                 ? () => onStartFocus(session)
                 : null,
           ),
@@ -235,7 +236,7 @@ class _Week extends StatelessWidget {
   }
 }
 
-/// The actions a session allows, by its status.
+/// The actions a session allows, by its status and focus minutes.
 class _SessionActionsSheet extends StatelessWidget {
   const _SessionActionsSheet({required this.session, required this.title});
 
@@ -246,12 +247,27 @@ class _SessionActionsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final status = session.status;
+    final open =
+        status == SessionStatus.planned || status == SessionStatus.missed;
+    final canFinish = SessionCompletion.canFinish(session);
     Widget action(IconData icon, String label, _SessionAction value) =>
         ListTile(
           leading: Icon(icon, color: p.primary),
           title: Text(label),
           onTap: () => Navigator.of(context).pop(value),
         );
+    Widget note(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screenMargin,
+        AppSpacing.s1,
+        AppSpacing.screenMargin,
+        AppSpacing.s2,
+      ),
+      child: Text(
+        text,
+        style: context.text.bodyMedium?.copyWith(color: p.textSecondary),
+      ),
+    );
 
     return SafeArea(
       child: Column(
@@ -269,18 +285,22 @@ class _SessionActionsSheet extends StatelessWidget {
               ],
             ),
           ),
+          if (status == SessionStatus.done)
+            note('Studied ${formatStudyMinutes(session.actualMinutes)}.')
+          else if (session.actualMinutes > 0)
+            note('Focus: ${_minutesLabel(session)}.'),
           const SizedBox(height: AppSpacing.s2),
-          if (status == SessionStatus.planned)
+          if (_canFocus(session))
             action(
               Icons.play_arrow_rounded,
               'Start focus session',
               _SessionAction.focus,
             ),
-          if (status == SessionStatus.planned || status == SessionStatus.missed)
+          if (canFinish)
             action(
               Icons.check_circle_outline_rounded,
-              'Mark as done',
-              _SessionAction.done,
+              'Finish session (${_minutesLabel(session)})',
+              _SessionAction.finish,
             ),
           if (status != SessionStatus.done)
             action(
@@ -290,15 +310,12 @@ class _SessionActionsSheet extends StatelessWidget {
             ),
           if (status == SessionStatus.planned)
             action(Icons.redo_rounded, 'Skip', _SessionAction.skip),
-          if (status == SessionStatus.done)
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.screenMargin),
-              child: Text(
-                'Studied ${formatStudyMinutes(session.actualMinutes)}.',
-                style: context.text.bodyMedium?.copyWith(
-                  color: p.textSecondary,
-                ),
-              ),
+          if (open && !canFinish)
+            note(
+              'Study at least '
+              '${SessionCompletion.minutesToFinish(session)} min with the '
+              'focus timer to finish this session. It is done by itself at '
+              '${session.plannedMinutes} min.',
             ),
           const SizedBox(height: AppSpacing.s2),
         ],
@@ -306,6 +323,17 @@ class _SessionActionsSheet extends StatelessWidget {
     );
   }
 }
+
+/// Focus minutes count only for planned and missed sessions.
+bool _canFocus(StudySession session) =>
+    session.status == SessionStatus.planned ||
+    session.status == SessionStatus.missed;
+
+/// "45 min", or "25 of 45 min" while the timer has recorded some of it.
+String _minutesLabel(StudySession session) =>
+    session.actualMinutes > 0 && session.status != SessionStatus.done
+    ? '${session.actualMinutes} of ${session.plannedMinutes} min'
+    : '${session.plannedMinutes} min';
 
 /// "Physics · Forces".
 String _titleOf(PlanState state, StudySession session) {
