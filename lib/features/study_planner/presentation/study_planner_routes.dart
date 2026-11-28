@@ -10,14 +10,15 @@ import 'package:brainly_life/features/study_planner/presentation/screens/plan_wi
 import 'package:brainly_life/features/study_planner/logic/plan_generation_service.dart';
 import 'package:brainly_life/features/study_planner/presentation/screens/plan_preview_screen.dart';
 import 'package:brainly_life/features/study_planner/presentation/study_planner_paths.dart';
+import 'package:brainly_life/features/study_planner/presentation/screens/study_plan_screen.dart';
 import 'package:go_router/go_router.dart';
 
 final List<RouteBase> studyPlannerRoutes = [
-  // The Plan tab shows the subjects for now. When the weekly plan screen is
-  // ready it takes this tab, and the subjects move to their own route.
+  // The Plan tab: the weekly study plan. Every path here must match
+  // StudyPlannerPaths.
   GoRoute(
     path: AppRoutes.plan,
-    builder: (context, state) => const SubjectsScreen(),
+    builder: (context, state) => const StudyPlanScreen(),
     routes: [
       GoRoute(
         path: 'new-plan',
@@ -36,35 +37,40 @@ final List<RouteBase> studyPlannerRoutes = [
           ),
         ],
       ),
-      // These must match StudyPlannerPaths. 'subjects/new' comes first, so
-      // "new" is never read as a subject id.
       GoRoute(
-        path: 'subjects/new',
-        builder: (context, state) => const SubjectFormScreen(),
-      ),
-      GoRoute(
-        path: 'subjects/:id',
-        builder: (context, state) =>
-            SubjectDetailScreen(subjectId: state.pathParameters['id']!),
+        path: 'subjects',
+        builder: (context, state) => const SubjectsScreen(),
         routes: [
+          // 'new' comes first, so "new" is never read as a subject id.
           GoRoute(
-            path: 'edit',
-            builder: (context, state) =>
-                SubjectFormScreen(subjectId: state.pathParameters['id']),
-          ),
-          // 'topics/new' comes before 'topics/:topicId/edit' for the same
-          // reason as 'subjects/new'.
-          GoRoute(
-            path: 'topics/new',
-            builder: (context, state) =>
-                TopicFormScreen(subjectId: state.pathParameters['id']!),
+            path: 'new',
+            builder: (context, state) => const SubjectFormScreen(),
           ),
           GoRoute(
-            path: 'topics/:topicId/edit',
-            builder: (context, state) => TopicFormScreen(
-              subjectId: state.pathParameters['id']!,
-              topicId: state.pathParameters['topicId'],
-            ),
+            path: ':id',
+            builder: (context, state) =>
+                SubjectDetailScreen(subjectId: state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (context, state) =>
+                    SubjectFormScreen(subjectId: state.pathParameters['id']),
+              ),
+              // 'topics/new' comes before 'topics/:topicId/edit' for the
+              // same reason as 'new'.
+              GoRoute(
+                path: 'topics/new',
+                builder: (context, state) =>
+                    TopicFormScreen(subjectId: state.pathParameters['id']!),
+              ),
+              GoRoute(
+                path: 'topics/:topicId/edit',
+                builder: (context, state) => TopicFormScreen(
+                  subjectId: state.pathParameters['id']!,
+                  topicId: state.pathParameters['topicId'],
+                ),
+              ),
+            ],
           ),
         ],
       ),
