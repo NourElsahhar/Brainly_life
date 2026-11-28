@@ -305,6 +305,33 @@ void main() {
       expect(missing.failureOrNull, isA<NotFoundFailure>());
     });
 
+    test('focus minutes also count for the topic; the session is done '
+        'when it reaches its planned minutes', () async {
+      final repository = _sampleRepository();
+      Future<StudySession> session() async =>
+          (await repository.getSessionsForPlan('plan_sample')).dataOrNull!
+              .firstWhere((s) => s.id == 'session_today_1');
+      Future<Topic> deadlocks() async => (await repository.getTopics())
+          .dataOrNull!
+          .firstWhere((t) => t.id == 'topic_os_deadlocks');
+
+      // 60 planned minutes; the topic has 60 of 180 done.
+      await repository.addActualMinutes(
+        studySessionId: 'session_today_1',
+        minutes: 25,
+      );
+      expect((await session()).actualMinutes, 25);
+      expect((await session()).status, SessionStatus.planned);
+      expect((await deadlocks()).completedMinutes, 85);
+
+      await repository.addActualMinutes(
+        studySessionId: 'session_today_1',
+        minutes: 35,
+      );
+      expect((await session()).status, SessionStatus.done);
+      expect((await deadlocks()).completedMinutes, 120);
+      expect((await deadlocks()).status, TopicStatus.inProgress);
+    });
     test('addActualMinutes adds to the minutes already studied', () async {
       final repository = _sampleRepository();
 

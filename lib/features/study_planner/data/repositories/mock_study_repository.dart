@@ -9,6 +9,7 @@ import '../models/study_plan_model.dart';
 import '../models/study_session_model.dart';
 import '../models/subject_model.dart';
 import '../models/topic_model.dart';
+import '../../logic/session_completion.dart';
 import 'study_repository.dart';
 import 'study_sample_data.dart';
 import 'study_session_completion_port.dart';
@@ -307,8 +308,6 @@ class MockStudyRepository
     return const Result<void>.success(null);
   }
 
-  // -------------------------------------------------- StudySessionCompletion
-
   @override
   Future<Result<void>> addActualMinutes({
     required String studySessionId,
@@ -323,10 +322,25 @@ class MockStudyRepository
         ValidationFailure(userMessage: 'Minutes must be greater than zero.'),
       );
     }
-    _sessions[studySessionId] = existing.copyWith(
-      actualMinutes: existing.actualMinutes + minutes,
-      updatedAt: _now(),
-    );
+    final now = _now();
+    final topic = _topics[existing.topicId];
+    if (topic == null) {
+      // Cannot happen (deleting a topic deletes its sessions), but the
+      // minutes still belong to the session.
+      _sessions[studySessionId] = existing.copyWith(
+        actualMinutes: existing.actualMinutes + minutes,
+        updatedAt: now,
+      );
+    } else {
+      // Session and topic together (a transaction in Firestore).
+      final updated = SessionCompletion.addFocusMinutes(
+        existing,
+        topic,
+        minutes,
+      );
+      _sessions[studySessionId] = updated.session.copyWith(updatedAt: now);
+      _topics[topic.id] = updated.topic.copyWith(updatedAt: now);
+    }
     _notifyChanged();
     return const Result<void>.success(null);
   }

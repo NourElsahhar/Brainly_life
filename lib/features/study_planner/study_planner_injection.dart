@@ -24,17 +24,18 @@ import 'package:brainly_life/features/study_planner/logic/subjects_cubit.dart';
 import 'package:brainly_life/features/study_planner/logic/topic_form_cubit.dart';
 import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:brainly_life/features/study_planner/logic/plan_preview_cubit.dart';
+import 'package:brainly_life/features/study_planner/logic/plan_cubit.dart';
 import 'package:get_it/get_it.dart';
 
-/// The signed-in user's `settings.timezone`, or the default when nobody is
-/// signed in (or in tests without auth). Same approach as the focus
-/// feature; replace it with M1's shared settings contract when it exists.
-String studyPlannerTimezone(GetIt getIt) {
+String studyPlannerTimezone(GetIt getIt) => _settings(getIt).timezone;
+
+/// The signed-in user's settings, or the defaults when nobody is signed in.
+UserSettings _settings(GetIt getIt) {
   if (getIt.isRegistered<AuthCubit>()) {
     final state = getIt<AuthCubit>().state;
-    if (state is Authenticated) return state.user.settings.timezone;
+    if (state is Authenticated) return state.user.settings;
   }
-  return UserSettings.defaults().timezone;
+  return UserSettings.defaults();
 }
 
 void registerStudyPlannerFeature(GetIt getIt, {required bool useMocks}) {
@@ -69,6 +70,15 @@ void registerStudyPlannerFeature(GetIt getIt, {required bool useMocks}) {
     () => SubjectDetailCubit(getIt(), timezone: studyPlannerTimezone(getIt)),
   );
   getIt.registerFactory(() => TopicFormCubit(getIt()));
+
+  getIt.registerFactory(() {
+    final settings = _settings(getIt);
+    return PlanCubit(
+      getIt<StudyRepository>(),
+      timezone: settings.timezone,
+      weekStartDay: settings.weekStartDay,
+    );
+  });
 
   // AI plans: M5's AiClient (registered by the ai_assistant feature; mock
   // or Cloud Functions depending on useMocks) through M1's gateway.

@@ -63,7 +63,7 @@ class PlanPreviewView extends StatelessWidget {
     if (leave && context.mounted) Navigator.of(context).pop();
   }
 
-    Future<void> _regenerate(BuildContext context) async {
+  Future<void> _regenerate(BuildContext context) async {
     final confirmed = await ConfirmDialog.show(
       context,
       title: 'Make a new plan?',
