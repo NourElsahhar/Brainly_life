@@ -305,6 +305,52 @@ void main() {
       expect(missing.failureOrNull, isA<NotFoundFailure>());
     });
 
+    test('completeSession saves the session and its topic', () async {
+      final repository = _sampleRepository();
+      final session = (await repository.getSessionsForPlan('plan_sample'))
+          .dataOrNull!
+          .firstWhere((s) => s.id == 'session_today_1');
+      final topic = (await repository.getTopics()).dataOrNull!.firstWhere(
+        (t) => t.id == 'topic_os_deadlocks',
+      );
+
+      final result = await repository.completeSession(
+        session.copyWith(status: SessionStatus.done, actualMinutes: 60),
+        topic.copyWith(completedMinutes: 120),
+      );
+      final sessions = (await repository.getSessionsForPlan('plan_sample'))
+          .dataOrNull!;
+      final topics = (await repository.getTopics()).dataOrNull!;
+
+      expect(result.isSuccess, isTrue);
+      expect(
+        sessions.firstWhere((s) => s.id == 'session_today_1').status,
+        SessionStatus.done,
+      );
+      expect(
+        topics.firstWhere((t) => t.id == 'topic_os_deadlocks').completedMinutes,
+        120,
+      );
+    });
+
+    test('completeSession rejects an unknown id or another topic', () async {
+      final repository = _sampleRepository();
+      final topics = (await repository.getTopics()).dataOrNull!;
+      final deadlocks = topics.firstWhere((t) => t.id == 'topic_os_deadlocks');
+      final memory = topics.firstWhere((t) => t.id == 'topic_os_memory');
+      final session = (await repository.getSessionsForPlan('plan_sample'))
+          .dataOrNull!
+          .firstWhere((s) => s.id == 'session_today_1');
+
+      final missing = await repository.completeSession(
+        _session('x', 'plan_x'),
+        deadlocks,
+      );
+      final wrongTopic = await repository.completeSession(session, memory);
+
+      expect(missing.failureOrNull, isA<NotFoundFailure>());
+      expect(wrongTopic.failureOrNull, isA<ValidationFailure>());
+    });
     test('addActualMinutes adds to the minutes already studied', () async {
       final repository = _sampleRepository();
 

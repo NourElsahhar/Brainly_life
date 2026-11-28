@@ -299,6 +299,34 @@ class MockStudyRepository
   }
 
   @override
+  Future<Result<void>> completeSession(
+    StudySession session,
+    Topic topic,
+  ) async {
+    final existingSession = _sessions[session.id];
+    final existingTopic = _topics[topic.id];
+    if (existingSession == null || existingTopic == null) {
+      return const Result.failure(NotFoundFailure());
+    }
+    if (session.topicId != topic.id) {
+      return const Result.failure(
+        ValidationFailure(userMessage: 'This session is about another topic.'),
+      );
+    }
+    final now = _now();
+    _topics[topic.id] = topic.copyWith(
+      createdAt: existingTopic.createdAt,
+      updatedAt: now,
+    );
+    _sessions[session.id] = session.copyWith(
+      createdAt: existingSession.createdAt,
+      updatedAt: now,
+    );
+    _notifyChanged();
+    return const Result<void>.success(null);
+  }
+
+  @override
   Future<Result<void>> deleteSession(String sessionId) async {
     if (_sessions.remove(sessionId) == null) {
       return const Result.failure(NotFoundFailure());

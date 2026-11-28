@@ -73,5 +73,13 @@ abstract class StudyRepository {
 
   Future<Result<StudySession>> updateSession(StudySession session);
 
+  /// Saves a finished [session] and its [topic] together (one batch in
+  /// Firestore), so the topic progress always matches its sessions. Build
+  /// both with `SessionCompletion.complete`.
+  ///
+  /// Fails with a NotFoundFailure when one of them does not exist, and with
+  /// a ValidationFailure when the session is not about [topic].
+  Future<Result<void>> completeSession(StudySession session, Topic topic);
+
   Future<Result<void>> deleteSession(String sessionId);
 }
