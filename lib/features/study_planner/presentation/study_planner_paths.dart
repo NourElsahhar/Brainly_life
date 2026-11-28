@@ -22,4 +22,8 @@ abstract final class StudyPlannerPaths {
     path: '${AppRoutes.plan}/new-plan',
     queryParameters: subjectId == null ? null : {'subjectId': subjectId},
   ).toString();
+
+  /// The preview of a generated plan. Open it with
+  /// `context.push(planPreview, extra: generatedPlan)`.
+  static const String planPreview = '${AppRoutes.plan}/new-plan/preview';
 }

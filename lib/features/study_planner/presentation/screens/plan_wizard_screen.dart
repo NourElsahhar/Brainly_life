@@ -7,6 +7,9 @@ import 'package:brainly_life/features/study_planner/logic/plan_wizard_cubit.dart
 import 'package:brainly_life/features/study_planner/logic/plan_wizard_state.dart';
 import 'package:brainly_life/features/study_planner/presentation/widgets/plan_wizard_widgets.dart';
 import 'package:brainly_life/features/study_planner/presentation/widgets/topic_tile.dart';
+import 'package:brainly_life/features/study_planner/logic/plan_generation_service.dart';
+import 'package:brainly_life/features/study_planner/presentation/screens/plan_preview_screen.dart';
+import 'package:brainly_life/features/study_planner/presentation/study_planner_paths.dart';
 import 'package:brainly_life/injection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -36,15 +39,31 @@ class PlanWizardView extends StatelessWidget {
   static const int pickerMaxMinutes = 8 * 60;
 
   void _onStateChanged(BuildContext context, PlanWizardState state) {
-    if (state.status != PlanWizardStatus.generated) return;
-    // The preview screen comes in the next step. Until then, say how many
-    // sessions the AI planned and let the user change the time again.
-    final count = state.result?.sessions.length ?? 0;
-    AppSnackBar.success(
-      context,
-      'Your plan is ready: $count sessions. The preview comes next.',
+    final plan = state.result;
+    if (state.status != PlanWizardStatus.generated || plan == null) return;
+    _openPreview(context, plan);
+  }
+
+  /// Shows the plan. Saved -> the wizard closes too. Regenerate -> a new
+  /// plan with the same choices. Back -> step 2 again.
+  Future<void> _openPreview(BuildContext context, GeneratedPlan plan) async {
+    final cubit = context.read<PlanWizardCubit>();
+    final result = await context.push<PlanPreviewResult>(
+      StudyPlannerPaths.planPreview,
+      extra: plan,
     );
-    context.read<PlanWizardCubit>().previewClosed();
+    // The wizard may be gone (its cubit closed with it).
+    if (!context.mounted) return;
+    cubit.previewClosed();
+    switch (result) {
+      case PlanPreviewResult.saved:
+        AppSnackBar.success(context, 'Study plan saved');
+        context.pop();
+      case PlanPreviewResult.regenerate:
+        cubit.generate();
+      case null:
+        break;
+    }
   }
 
   void _back(BuildContext context) {
