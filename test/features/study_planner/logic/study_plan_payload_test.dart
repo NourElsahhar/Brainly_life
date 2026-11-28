@@ -58,7 +58,7 @@ void main() {
     final p = request.payload;
     expect(p['mode'], 'new');
     expect(p['today'], '2026-11-20');
-    expect(p['currentTime'], '12:00');
+    expect(p['currentTime'], '12:15');
     expect(p['startDate'], '2026-11-20');
     // The day before the last exam (30 Nov).
     expect(p['endDate'], '2026-11-29');
@@ -188,6 +188,18 @@ void main() {
         constraints: _constraints,
       ),
       throwsArgumentError,
+    );
+  });
+
+  test('the earliest start leaves time for the AI and is rounded', () {
+    expect(StudyPlanPayloadBuilder.earliestStartMinute(12 * 60), 12 * 60 + 15);
+    expect(
+      StudyPlanPayloadBuilder.earliestStartMinute(12 * 60 + 3),
+      12 * 60 + 20,
+    );
+    expect(
+      StudyPlanPayloadBuilder.earliestStartMinute(23 * 60 + 50),
+      24 * 60 - 1,
     );
   });
 }
