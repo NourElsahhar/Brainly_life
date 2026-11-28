@@ -3,6 +3,10 @@ import 'package:brainly_life/core/routes/app_routes.dart';
 /// Paths of the study planner screens inside the Plan tab.
 /// (They can move to AppRoutes when M1 adds them there.)
 abstract final class StudyPlannerPaths {
+  /// The Session detail screen of one study session.
+  static String session(String sessionId) =>
+      '${AppRoutes.plan}/sessions/$sessionId';
+
   /// The subjects list. The Plan tab itself shows the weekly plan.
   static const String subjects = '${AppRoutes.plan}/subjects';
 

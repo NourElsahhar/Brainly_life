@@ -2,7 +2,6 @@ import 'package:brainly_life/core/routes/app_routes.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
-import 'package:brainly_life/features/study_planner/data/models/study_enums.dart';
 import 'package:brainly_life/features/study_planner/data/models/study_session_model.dart';
 import 'package:brainly_life/features/study_planner/logic/plan_cubit.dart';
 import 'package:brainly_life/features/study_planner/logic/plan_state.dart';
@@ -30,8 +29,6 @@ class StudyPlanScreen extends StatelessWidget {
     );
   }
 }
-
-enum _SessionAction { focus, finish, reschedule, skip }
 
 class StudyPlanView extends StatelessWidget {
   const StudyPlanView({super.key});
@@ -61,53 +58,7 @@ class StudyPlanView extends StatelessWidget {
 
   void _showMessages(BuildContext context, PlanState state) {
     final failure = state.actionFailure;
-    if (failure != null) {
-      AppSnackBar.error(context, failure.userMessage);
-    } else if (state.rescheduleProblems.isNotEmpty) {
-      AppSnackBar.error(
-        context,
-        "Can't move it there: "
-        '${planProblemLabel(state.rescheduleProblems.first).toLowerCase()}.',
-      );
-    }
-  }
-
-  Future<void> _openSession(BuildContext context, StudySession session) async {
-    final cubit = context.read<PlanCubit>();
-    final title = _titleOf(cubit.state, session);
-    final action = await showModalBottomSheet<_SessionAction>(
-      context: context,
-      showDragHandle: true,
-      builder: (_) => _SessionActionsSheet(session: session, title: title),
-    );
-    if (action == null || !context.mounted) return;
-
-    switch (action) {
-      case _SessionAction.focus:
-        await context.push<Object?>(
-          AppRoutes.focusPath(studySessionId: session.id),
-        );
-      case _SessionAction.finish:
-        await cubit.finishSession(session);
-      case _SessionAction.skip:
-        await cubit.skipSession(session);
-      case _SessionAction.reschedule:
-        final days = cubit.rescheduleDays;
-        if (days.isEmpty) return;
-        final choice = await showRescheduleSheet(
-          context,
-          title: title,
-          days: days,
-          dateKey: session.dateKey,
-          startMinute: cubit.startMinuteOf(session),
-        );
-        if (choice == null) return;
-        await cubit.rescheduleSession(
-          session,
-          dateKey: choice.dateKey,
-          startMinute: choice.startMinute,
-        );
-    }
+    if (failure != null) AppSnackBar.error(context, failure.userMessage);
   }
 
   @override
@@ -131,9 +82,7 @@ class StudyPlanView extends StatelessWidget {
         ],
       ),
       body: BlocConsumer<PlanCubit, PlanState>(
-        listenWhen: (previous, current) =>
-            current.actionFailure != null ||
-            current.rescheduleProblems.isNotEmpty,
+        listenWhen: (previous, current) => current.actionFailure != null,
         listener: _showMessages,
         builder: (context, state) => switch (state.status) {
           PlanViewStatus.loading => const LoadingView(),
@@ -152,7 +101,10 @@ class StudyPlanView extends StatelessWidget {
           ),
           PlanViewStatus.loaded => _Week(
             state: state,
-            onOpenSession: (session) => _openSession(context, session),
+            // The detail screen and this week watch the same sessions, so
+            // nothing needs reloading when it closes.
+            onOpenSession: (session) =>
+                context.push<Object?>(StudyPlannerPaths.session(session.id)),
             onStartFocus: (session) => context.push<Object?>(
               AppRoutes.focusPath(studySessionId: session.id),
             ),
@@ -218,14 +170,14 @@ class _Week extends StatelessWidget {
             topicTitle: state.topics[session.topicId]?.title ?? 'Topic',
             timeLabel:
                 '${formatClockTime(cubit.startMinuteOf(session))} · '
-                '${_minutesLabel(session)}',
+                '${sessionMinutesLabel(session)}',
             color: Color(
               state.subjects[session.subjectId]?.colorValue ??
                   p.iconMuted.toARGB32(),
             ),
             status: session.status,
             onTap: () => onOpenSession(session),
-            onStartFocus: _canFocus(session)
+            onStartFocus: SessionCompletion.canFocus(session)
                 ? () => onStartFocus(session)
                 : null,
           ),
@@ -234,110 +186,4 @@ class _Week extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The actions a session allows, by its status and focus minutes.
-class _SessionActionsSheet extends StatelessWidget {
-  const _SessionActionsSheet({required this.session, required this.title});
-
-  final StudySession session;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final status = session.status;
-    final open =
-        status == SessionStatus.planned || status == SessionStatus.missed;
-    final canFinish = SessionCompletion.canFinish(session);
-    Widget action(IconData icon, String label, _SessionAction value) =>
-        ListTile(
-          leading: Icon(icon, color: p.primary),
-          title: Text(label),
-          onTap: () => Navigator.of(context).pop(value),
-        );
-    Widget note(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenMargin,
-        AppSpacing.s1,
-        AppSpacing.screenMargin,
-        AppSpacing.s2,
-      ),
-      child: Text(
-        text,
-        style: context.text.bodyMedium?.copyWith(color: p.textSecondary),
-      ),
-    );
-
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.screenMargin,
-            ),
-            child: Row(
-              children: [
-                Expanded(child: Text(title, style: context.text.titleLarge)),
-                SessionStatusPill(status: status),
-              ],
-            ),
-          ),
-          if (status == SessionStatus.done)
-            note('Studied ${formatStudyMinutes(session.actualMinutes)}.')
-          else if (session.actualMinutes > 0)
-            note('Focus: ${_minutesLabel(session)}.'),
-          const SizedBox(height: AppSpacing.s2),
-          if (_canFocus(session))
-            action(
-              Icons.play_arrow_rounded,
-              'Start focus session',
-              _SessionAction.focus,
-            ),
-          if (canFinish)
-            action(
-              Icons.check_circle_outline_rounded,
-              'Finish session (${_minutesLabel(session)})',
-              _SessionAction.finish,
-            ),
-          if (status != SessionStatus.done)
-            action(
-              Icons.event_repeat_rounded,
-              'Reschedule',
-              _SessionAction.reschedule,
-            ),
-          if (status == SessionStatus.planned)
-            action(Icons.redo_rounded, 'Skip', _SessionAction.skip),
-          if (open && !canFinish)
-            note(
-              'Study at least '
-              '${SessionCompletion.minutesToFinish(session)} min with the '
-              'focus timer to finish this session. It is done by itself at '
-              '${session.plannedMinutes} min.',
-            ),
-          const SizedBox(height: AppSpacing.s2),
-        ],
-      ),
-    );
-  }
-}
-
-/// Focus minutes count only for planned and missed sessions.
-bool _canFocus(StudySession session) =>
-    session.status == SessionStatus.planned ||
-    session.status == SessionStatus.missed;
-
-/// "45 min", or "25 of 45 min" while the timer has recorded some of it.
-String _minutesLabel(StudySession session) =>
-    session.actualMinutes > 0 && session.status != SessionStatus.done
-    ? '${session.actualMinutes} of ${session.plannedMinutes} min'
-    : '${session.plannedMinutes} min';
-
-/// "Physics · Forces".
-String _titleOf(PlanState state, StudySession session) {
-  final subject = state.subjects[session.subjectId]?.name ?? 'Subject';
-  final topic = state.topics[session.topicId]?.title ?? 'Topic';
-  return '$subject · $topic';
 }
