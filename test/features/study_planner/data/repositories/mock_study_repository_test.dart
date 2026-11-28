@@ -332,6 +332,26 @@ void main() {
       expect((await deadlocks()).completedMinutes, 120);
       expect((await deadlocks()).status, TopicStatus.inProgress);
     });
+
+    test('watchSession emits the session after every change, null when '
+        'it is deleted', () async {
+      final repository = _sampleRepository();
+      final emitted = <StudySession?>[];
+      final subscription = repository
+          .watchSession('session_today_1')
+          .listen((result) => emitted.add(result.dataOrNull));
+      await pumpEventQueue();
+
+      await repository.addActualMinutes(
+        studySessionId: 'session_today_1',
+        minutes: 10,
+      );
+      await repository.deleteSession('session_today_1');
+      await pumpEventQueue();
+      await subscription.cancel();
+
+      expect(emitted.map((s) => s?.actualMinutes), [0, 10, null]);
+    });
     test('addActualMinutes adds to the minutes already studied', () async {
       final repository = _sampleRepository();
 

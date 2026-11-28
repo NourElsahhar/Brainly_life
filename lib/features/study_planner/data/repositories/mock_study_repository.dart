@@ -265,6 +265,23 @@ class MockStudyRepository
     return controller.stream;
   }
 
+  @override
+  Stream<Result<StudySession?>> watchSession(String sessionId) {
+    late final StreamController<Result<StudySession?>> controller;
+    StreamSubscription<void>? subscription;
+
+    controller = StreamController<Result<StudySession?>>(
+      onListen: () {
+        controller.add(Result.success(_sessions[sessionId]));
+        subscription = _changes.stream.listen((_) {
+          controller.add(Result.success(_sessions[sessionId]));
+        });
+      },
+      onCancel: () => subscription?.cancel(),
+    );
+    return controller.stream;
+  }
+
   /// `yyyy-MM-dd` strings sort in date order, so comparing them is enough.
   Result<List<StudySession>> _sessionsBetween(String from, String to) {
     final sessions =
