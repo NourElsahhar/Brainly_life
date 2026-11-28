@@ -182,7 +182,7 @@ void main() {
     expect((await repository.getActivePlan()).dataOrNull?.id, 'plan-1');
   });
 
-    testWidgets('Regenerate asks, then returns regenerate', (tester) async {
+  testWidgets('Regenerate asks, then returns regenerate', (tester) async {
     await pumpPreview(tester, [_session('a', '2026-11-21', 17 * 60)]);
 
     await tester.tap(find.text('Regenerate'));
@@ -190,10 +190,7 @@ void main() {
     expect(find.text('Make a new plan?'), findsOneWidget);
 
     await tester.tap(
-      find.descendant(
-        of: find.byType(Dialog),
-        matching: find.text('New plan'),
-      ),
+      find.descendant(of: find.byType(Dialog), matching: find.text('New plan')),
     );
     await tester.pumpAndSettle();
 
