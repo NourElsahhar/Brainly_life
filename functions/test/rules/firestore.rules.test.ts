@@ -227,9 +227,11 @@ describe("server-only collections (aiUsage, weeklyReports)", () => {
   }
 });
 
-describe("other collections (plans, subjects...)", () => {
+describe("other collections (not validated yet)", () => {
   it("owner only", async () => {
-    const path = `users/${ME}/studyPlans/p1`;
+    // studyPlans is validated now (studyPlanner.rules.test.ts), so use a
+    // collection that is not.
+    const path = `users/${ME}/drafts/p1`;
     await assertSucceeds(setDoc(doc(db(ME), path), {name: "Exam plan"}));
     await assertFails(getDoc(doc(db(OTHER), path)));
     await assertFails(getDoc(doc(db(), path)));
