@@ -242,6 +242,77 @@ class AppStrings {
   static const String studyHoursNotNumber = 'Enter a number, e.g. 1.5';
   static const String studyHoursOutOfRange = 'Use between 0.5 and 200 hours';
 
+  // Durations: "45 min", "1 h", "1.5 h", "2 h 20 min"
+  static String studyMinutes(int minutes) => '$minutes min';
+  static String studyHours(String hours) => '$hours h';
+  static String studyHoursMinutes(int hours, int minutes) =>
+      '$hours h $minutes min';
+  static String studyMinutesOf(int done, int planned) =>
+      '$done of $planned min';
+
+  // Weekly plan
+  static const String studyPlanTitle = 'Study plan';
+  static const String studyNewPlan = 'New plan';
+  static const String studyNewPlanConfirmTitle = 'Make a new plan?';
+  static const String studyNewPlanConfirmMessage =
+      'When you save the new plan it replaces this one. Finished sessions '
+      'stay in your history.';
+  static const String studyContinue = 'Continue';
+  static const String studyNoPlanTitle = 'No study plan yet';
+  static const String studyNoPlanMessage =
+      "Pick your subjects and we'll build a plan around your exams.";
+  static const String studyCreatePlan = 'Create my plan';
+  static String studyDayNoSessions(String day) => '$day · No sessions';
+  static String studyDaySummary(String day, int sessions, String duration) =>
+      '$day · $sessions ${sessions == 1 ? 'session' : 'sessions'} · '
+      '$duration';
+  static const String studyNothingPlanned = 'Nothing planned for this day.';
+  static const String studyUnknownSubject = 'Subject';
+  static const String studyUnknownTopic = 'Topic';
+  static const String studyAdjustPlan = 'Adjust plan';
+  static const String studyPreviousWeek = 'Previous week';
+  static const String studyNextWeek = 'Next week';
+  static const String studyStartFocus = 'Start focus session';
+  static const String studySessionPlanned = 'Planned';
+  static const String studySessionDone = 'Done';
+  static const String studySessionSkipped = 'Skipped';
+  static const String studySessionMissed = 'Missed';
+
+  // Reschedule and notes sheets
+  static const String studyReschedule = 'Reschedule';
+  static const String studyDayLabel = 'Day';
+  static const String studyStartTime = 'Start time';
+  static const String studyMoveSession = 'Move session';
+  static const String studyNotes = 'Notes';
+  static const String studyNotesHint =
+      'What will you cover? What should you remember?';
+  static const String studySaveNotes = 'Save notes';
+  static String studyNotesTooLong(int max) =>
+      'Notes can be at most $max characters.';
+
+  // Session details
+  static const String studySessionTitle = 'Study session';
+  static const String studySessionNotFound = 'Session not found';
+  static const String studySessionRemoved =
+      'This session was removed from your plan.';
+  static const String studyBackToPlan = 'Back to my plan';
+  static String studyCannotMove(String problem) =>
+      "Can't move it there: ${problem.toLowerCase()}.";
+  static const String studySkipConfirmTitle = 'Skip this session?';
+  static const String studySkipConfirmMessage =
+      'You can still move it to another time later.';
+  static const String studySkip = 'Skip';
+  static const String studySkipSession = 'Skip session';
+  static String studyToday(String day) => 'Today · $day';
+  static String studyPlannedMinutes(int minutes) => 'Planned: $minutes min';
+  static String studyStudied(String duration) => 'Studied: $duration';
+  static const String studyFinish = 'Finish';
+  static String studyFinishHint(int toFinish, int planned) =>
+      'Finish opens after $toFinish min of focus. The session is done by '
+      'itself at $planned min.';
+  static const String studyEditNotes = 'Edit notes';
+  static const String studyNotesEmpty = 'Add what to cover or remember.';
+
   // ===== Habits (M4) =====
   static const String habitsTitle = 'Habits';
   static const String habitsEmptyTitle = 'Start your first habit';

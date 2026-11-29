@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/routes/app_routes.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
@@ -41,11 +42,9 @@ class StudyPlanView extends StatelessWidget {
     if (context.read<PlanCubit>().state.plan != null) {
       final ok = await ConfirmDialog.show(
         context,
-        title: 'Make a new plan?',
-        message:
-            'When you save the new plan it replaces this one. Finished '
-            'sessions stay in your history.',
-        confirmLabel: 'Continue',
+        title: AppStrings.studyNewPlanConfirmTitle,
+        message: AppStrings.studyNewPlanConfirmMessage,
+        confirmLabel: AppStrings.studyContinue,
       );
       if (!ok || !context.mounted) return;
     }
@@ -87,11 +86,9 @@ class StudyPlanView extends StatelessWidget {
         ),
         PlanViewStatus.noPlan => EmptyView(
           icon: Icons.event_note_rounded,
-          title: 'No study plan yet',
-          message:
-              "Pick your subjects and we'll build a plan around your "
-              'exams.',
-          actionLabel: 'Create my plan',
+          title: AppStrings.studyNoPlanTitle,
+          message: AppStrings.studyNoPlanMessage,
+          actionLabel: AppStrings.studyCreatePlan,
           onAction: () => _newPlan(context),
         ),
         PlanViewStatus.loaded => _Week(
@@ -129,19 +126,19 @@ class _Header extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Study plan',
+              AppStrings.studyPlanTitle,
               style: context.text.headlineMedium,
               overflow: TextOverflow.ellipsis,
             ),
           ),
           _HeaderAction(
             icon: Icons.menu_book_rounded,
-            label: 'Subjects',
+            label: AppStrings.studySubjectsTitle,
             onPressed: onSubjects,
           ),
           _HeaderAction(
             icon: Icons.auto_awesome_rounded,
-            label: 'New plan',
+            label: AppStrings.studyNewPlan,
             onPressed: onNewPlan,
           ),
         ],
@@ -207,10 +204,12 @@ class _Week extends StatelessWidget {
     final dayName = DateFormat('EEEE')
         .format(DateKeyUtils.parse(state.selectedDateKey));
     final summary = sessions.isEmpty
-        ? '$dayName · No sessions'
-        : '$dayName · ${sessions.length} '
-              '${sessions.length == 1 ? 'session' : 'sessions'} · '
-              '${formatStudyMinutes(state.selectedMinutes)}';
+        ? AppStrings.studyDayNoSessions(dayName)
+        : AppStrings.studyDaySummary(
+            dayName,
+            sessions.length,
+            formatStudyMinutes(state.selectedMinutes),
+          );
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.screenMargin),
       children: [
@@ -230,7 +229,7 @@ class _Week extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
             child: Text(
-              'Nothing planned for this day.',
+              AppStrings.studyNothingPlanned,
               textAlign: TextAlign.center,
               style: context.text.bodyMedium?.copyWith(color: p.textSecondary),
             ),
@@ -238,8 +237,12 @@ class _Week extends StatelessWidget {
         for (final session in sessions) ...[
           PlanSessionCard(
             key: ValueKey(session.id),
-            subjectName: state.subjects[session.subjectId]?.name ?? 'Subject',
-            topicTitle: state.topics[session.topicId]?.title ?? 'Topic',
+            subjectName:
+                state.subjects[session.subjectId]?.name ??
+                AppStrings.studyUnknownSubject,
+            topicTitle:
+                state.topics[session.topicId]?.title ??
+                AppStrings.studyUnknownTopic,
             timeLabel:
                 '${formatClockTime(cubit.startMinuteOf(session))} · '
                 '${sessionMinutesLabel(session)}',
@@ -259,7 +262,7 @@ class _Week extends StatelessWidget {
           child: TextButton.icon(
             onPressed: onAdjust,
             icon: const Icon(Icons.tune_rounded),
-            label: const Text('Adjust plan'),
+            label: const Text(AppStrings.studyAdjustPlan),
           ),
         ),
       ],

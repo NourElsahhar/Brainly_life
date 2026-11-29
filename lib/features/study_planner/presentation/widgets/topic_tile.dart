@@ -117,12 +117,12 @@ String topicStatusLabel(TopicStatus status) {
 
 /// "45 min", "1 h", "1.5 h", "2 h 20 min".
 String formatStudyMinutes(int minutes) {
-  if (minutes < 60) return '$minutes min';
+  if (minutes < 60) return AppStrings.studyMinutes(minutes);
   final hours = minutes ~/ 60;
   final rest = minutes % 60;
-  if (rest == 0) return '$hours h';
-  if (rest == 30) return '$hours.5 h';
-  return '$hours h $rest min';
+  if (rest == 0) return AppStrings.studyHours('$hours');
+  if (rest == 30) return AppStrings.studyHours('$hours.5');
+  return AppStrings.studyHoursMinutes(hours, rest);
 }
 
 /// Five dots; the first [difficulty] of them are filled.
