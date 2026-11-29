@@ -56,13 +56,8 @@ class SubjectFormView extends StatelessWidget {
   Widget build(BuildContext context) {
     final isEdit = subjectId != null;
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Close',
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(isEdit ? 'Edit subject' : 'New subject'),
+      appBar: BaseetAppBar.inner(
+        title: isEdit ? 'Edit subject' : 'New subject',
       ),
       body: BlocConsumer<SubjectFormCubit, SubjectFormState>(
         listener: _onStateChanged,

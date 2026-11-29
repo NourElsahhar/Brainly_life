@@ -99,7 +99,7 @@ class SubjectsView extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Subjects')),
+      appBar: const BaseetAppBar.inner(title: 'Subjects'),
       floatingActionButton: hasList
           ? FloatingActionButton(
               tooltip: 'Add subject',

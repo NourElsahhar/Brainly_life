@@ -66,10 +66,6 @@ class PlanWizardView extends StatelessWidget {
     }
   }
 
-  void _back(BuildContext context) {
-    if (!context.read<PlanWizardCubit>().back()) context.pop();
-  }
-
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<PlanWizardCubit, PlanWizardState>(
@@ -83,15 +79,8 @@ class PlanWizardView extends StatelessWidget {
             if (!didPop) context.read<PlanWizardCubit>().back();
           },
           child: Scaffold(
-            appBar: AppBar(
-              leading: IconButton(
-                tooltip: 'Back',
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: state.isBusy ? null : () => _back(context),
-              ),
-              title: const Text('New study plan'),
-              centerTitle: true,
-            ),
+            // The back arrow goes through PopScope: step 2 -> step 1.
+            appBar: const BaseetAppBar.inner(title: 'New study plan'),
             body: switch (state.status) {
               PlanWizardStatus.loading => const LoadingView(),
               PlanWizardStatus.loadFailed => ErrorView(

@@ -107,6 +107,18 @@ void main() {
 
     expect(find.text('No study plan yet'), findsOneWidget);
     expect(find.text('Create my plan'), findsOneWidget);
+    // The header is there before the first plan: Subjects comes first.
+    expect(find.text('Study plan'), findsOneWidget);
+    expect(find.text('Subjects'), findsOneWidget);
+    expect(find.text('New plan'), findsOneWidget);
+  });
+
+  testWidgets('the header fits a 360 dp wide phone', (tester) async {
+    await addPlan();
+    await pumpScreen(tester); // 1080 px / 3 = 360 dp
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('New plan'), findsOneWidget);
   });
 
   testWidgets('shows the week and the sessions of today', (tester) async {

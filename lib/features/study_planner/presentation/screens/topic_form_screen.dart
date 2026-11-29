@@ -58,14 +58,7 @@ class TopicFormView extends StatelessWidget {
   Widget build(BuildContext context) {
     final isEdit = topicId != null;
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Close',
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(isEdit ? 'Edit topic' : 'New topic'),
-      ),
+      appBar: BaseetAppBar.inner(title: isEdit ? 'Edit topic' : 'New topic'),
       body: BlocConsumer<TopicFormCubit, TopicFormState>(
         listenWhen: (previous, current) =>
             previous.status != current.status ||
