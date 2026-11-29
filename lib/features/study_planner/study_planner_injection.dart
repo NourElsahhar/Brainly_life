@@ -27,6 +27,10 @@ import 'package:brainly_life/features/study_planner/logic/plan_preview_cubit.dar
 import 'package:brainly_life/features/study_planner/logic/plan_cubit.dart';
 import 'package:brainly_life/features/study_planner/logic/session_detail_cubit.dart';
 import 'package:brainly_life/features/study_planner/logic/plan_adjust_cubit.dart';
+import 'package:brainly_life/features/study_planner/data/datasources/study_remote_data_source.dart';
+import 'package:brainly_life/features/study_planner/data/repositories/firestore_study_repository.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
 
 String studyPlannerTimezone(GetIt getIt) => _settings(getIt).timezone;
@@ -40,16 +44,25 @@ UserSettings _settings(GetIt getIt) {
 }
 
 void registerStudyPlannerFeature(GetIt getIt, {required bool useMocks}) {
-  getIt.registerLazySingleton<MockStudyRepository>(
-    () => MockStudyRepository(timezone: studyPlannerTimezone(getIt)),
-  );
+  // Mock mode: sample data in memory. Real mode: users/{uid}/subjects,
+  // topics, studyPlans and studySessions in Firestore.
   getIt.registerLazySingleton<StudyRepository>(
-    () => getIt<MockStudyRepository>(),
+    () => useMocks
+        ? MockStudyRepository(timezone: studyPlannerTimezone(getIt))
+        : FirestoreStudyRepository(
+            dataSource: StudyRemoteDataSource(
+              auth: getIt<FirebaseAuth>(),
+              firestore: getIt<FirebaseFirestore>(),
+            ),
+          ),
   );
 
+  // The same object as StudyRepository: both implementations also
+  // implement the port, so Focus and the Plan screens see the same data.
   getIt.registerLazySingleton<StudySessionCompletionPort>(
-    () => getIt<MockStudyRepository>(),
+    () => getIt<StudyRepository>() as StudySessionCompletionPort,
   );
+
   getIt.registerLazySingleton<StudySummaryProvider>(
     () => DefaultStudySummaryProvider(repository: getIt<StudyRepository>()),
   );
