@@ -10,6 +10,7 @@ import 'package:brainly_life/injection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:brainly_life/features/study_planner/logic/topic_form_state.dart';
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:go_router/go_router.dart';
 
 /// The page of one subject. Closes with the subject name when the subject
@@ -37,7 +38,7 @@ class SubjectDetailView extends StatelessWidget {
       StudyPlannerPaths.editSubject(subjectId),
     );
     if (saved != true || !context.mounted) return;
-    AppSnackBar.success(context, 'Subject saved');
+    AppSnackBar.success(context, AppStrings.studySubjectSaved);
     await cubit.reload();
   }
 
@@ -46,15 +47,11 @@ class SubjectDetailView extends StatelessWidget {
     SubjectDetailLoaded state,
   ) async {
     final cubit = context.read<SubjectDetailCubit>();
-    final topics = state.overview.topicCount;
     final ok = await ConfirmDialog.show(
       context,
-      title: 'Delete "${state.overview.subject.name}"?',
-      message: topics == 0
-          ? 'Its planned sessions will be deleted too.'
-          : 'Its $topics ${topics == 1 ? 'topic' : 'topics'} and planned '
-                'sessions will be deleted too.',
-      confirmLabel: 'Delete',
+      title: AppStrings.studyDeleteSubjectTitle(state.overview.subject.name),
+      message: AppStrings.studyDeleteSubjectMessage(state.overview.topicCount),
+      confirmLabel: AppStrings.studyDelete,
       isDestructive: true,
     );
     if (ok) await cubit.deleteSubject();
@@ -64,9 +61,9 @@ class SubjectDetailView extends StatelessWidget {
     final cubit = context.read<SubjectDetailCubit>();
     final ok = await ConfirmDialog.show(
       context,
-      title: 'Delete "${topic.title}"?',
-      message: 'Its planned sessions will be deleted too.',
-      confirmLabel: 'Delete',
+      title: AppStrings.studyDeleteTopicTitle(topic.title),
+      message: AppStrings.studyDeleteTopicMessage,
+      confirmLabel: AppStrings.studyDelete,
       isDestructive: true,
     );
     if (ok) await cubit.deleteTopic(topic);
@@ -87,9 +84,12 @@ class SubjectDetailView extends StatelessWidget {
     if (result == null || !context.mounted) return;
     switch (result) {
       case TopicFormResult.saved:
-        AppSnackBar.success(context, 'Topic saved');
+        AppSnackBar.success(context, AppStrings.studyTopicSaved);
       case TopicFormResult.deleted:
-        AppSnackBar.success(context, '"${topic?.title}" deleted');
+        AppSnackBar.success(
+          context,
+          AppStrings.studyDeleted(topic?.title ?? ''),
+        );
     }
     await cubit.reload();
   }
@@ -105,7 +105,10 @@ class SubjectDetailView extends StatelessWidget {
       case SubjectDetailLoaded(:final actionFailure?):
         AppSnackBar.error(context, actionFailure.userMessage);
       case SubjectDetailLoaded(:final deletedTopicTitle?):
-        AppSnackBar.success(context, '"$deletedTopicTitle" deleted');
+        AppSnackBar.success(
+          context,
+          AppStrings.studyDeleted(deletedTopicTitle),
+        );
       default:
         break;
     }
@@ -122,18 +125,18 @@ class SubjectDetailView extends StatelessWidget {
 
     return Scaffold(
       appBar: BaseetAppBar.inner(
-        title: 'Subject',
+        title: AppStrings.studySubjectTitle,
         actions: [
           if (loaded != null) ...[
             AppBarIconButton(
-              tooltip: 'Edit subject',
+              tooltip: AppStrings.studyEditSubject,
               icon: Icons.edit_outlined,
               filled: false,
               onPressed: () =>
                   _editSubject(context, loaded.overview.subject.id),
             ),
             AppBarIconButton(
-              tooltip: 'Delete subject',
+              tooltip: AppStrings.studyDeleteSubject,
               icon: Icons.delete_outline_rounded,
               filled: false,
               onPressed: () => _confirmDeleteSubject(context, loaded),
@@ -152,7 +155,7 @@ class SubjectDetailView extends StatelessWidget {
                   AppSpacing.s4,
                 ),
                 child: AppButton(
-                  label: 'Generate study plan',
+                  label: AppStrings.studyGeneratePlan,
                   icon: Icons.auto_awesome_rounded,
                   onPressed: loaded.topics.isEmpty
                       ? null
@@ -169,9 +172,9 @@ class SubjectDetailView extends StatelessWidget {
           SubjectDetailDeleted() => const LoadingView(),
           SubjectDetailNotFound() => EmptyView(
             icon: Icons.search_off_rounded,
-            title: 'Subject not found',
-            message: 'It may have been deleted.',
-            actionLabel: 'Back to subjects',
+            title: AppStrings.studySubjectNotFound,
+            message: AppStrings.studyMaybeDeleted,
+            actionLabel: AppStrings.studyBackToSubjects,
             onAction: () => context.pop(),
           ),
           SubjectDetailError(:final failure) => ErrorView(
@@ -211,6 +214,7 @@ class _LoadedBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topics = state.topics;
+    final p = context.palette;
 
     return RefreshIndicator(
       onRefresh: context.read<SubjectDetailCubit>().reload,
@@ -222,12 +226,15 @@ class _LoadedBody extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Topics', style: context.text.headlineSmall),
+                child: Text(
+                  AppStrings.studyTopicsTitle,
+                  style: context.text.headlineSmall,
+                ),
               ),
               TextButton.icon(
                 onPressed: onAddTopic,
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('Add topic'),
+                label: const Text(AppStrings.studyAddTopic),
               ),
             ],
           ),
@@ -235,9 +242,10 @@ class _LoadedBody extends StatelessWidget {
           if (topics.isEmpty)
             AppCard(
               child: Text(
-                'No topics yet. Add the chapters or lessons you need to '
-                'study, then generate a plan.',
-                style: context.text.bodyMedium?.copyWith(),
+                AppStrings.studyNoTopics,
+                style: context.text.bodyMedium?.copyWith(
+                  color: p.textSecondary,
+                ),
               ),
             )
           else

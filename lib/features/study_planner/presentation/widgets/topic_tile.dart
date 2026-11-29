@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
 import 'package:brainly_life/features/study_planner/data/models/study_enums.dart';
@@ -49,7 +50,9 @@ class TopicTile extends StatelessWidget {
                     const SizedBox(width: AppSpacing.s4),
                     Flexible(
                       child: Text(
-                        'Est. ${formatStudyMinutes(topic.estimatedMinutes)}',
+                        AppStrings.studyEstimated(
+                          formatStudyMinutes(topic.estimatedMinutes),
+                        ),
                         style: context.text.bodySmall?.copyWith(
                           color: p.textSecondary,
                         ),
@@ -64,7 +67,7 @@ class TopicTile extends StatelessWidget {
           const SizedBox(width: AppSpacing.s3),
           TopicStatusChip(status: topic.status),
           PopupMenuButton<_TopicAction>(
-            tooltip: 'Topic options',
+            tooltip: AppStrings.studyTopicOptions,
             icon: Icon(Icons.more_vert_rounded, color: p.textSecondary),
             onSelected: (action) {
               switch (action) {
@@ -75,8 +78,14 @@ class TopicTile extends StatelessWidget {
               }
             },
             itemBuilder: (context) => const [
-              PopupMenuItem(value: _TopicAction.edit, child: Text('Edit')),
-              PopupMenuItem(value: _TopicAction.delete, child: Text('Delete')),
+              PopupMenuItem(
+                value: _TopicAction.edit,
+                child: Text(AppStrings.studyEdit),
+              ),
+              PopupMenuItem(
+                value: _TopicAction.delete,
+                child: Text(AppStrings.studyDelete),
+              ),
             ],
           ),
         ],
@@ -100,9 +109,9 @@ Color statusColor(BuildContext context, TopicStatus status) {
 
 String topicStatusLabel(TopicStatus status) {
   return switch (status) {
-    TopicStatus.done => 'Done',
-    TopicStatus.inProgress => 'In progress',
-    TopicStatus.notStarted => 'Not started',
+    TopicStatus.done => AppStrings.studyTopicDone,
+    TopicStatus.inProgress => AppStrings.studyTopicInProgress,
+    TopicStatus.notStarted => AppStrings.studyTopicNotStarted,
   };
 }
 
@@ -133,7 +142,7 @@ class DifficultyDots extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Semantics(
-      label: 'Difficulty $difficulty of $maxDifficulty',
+      label: AppStrings.studyDifficultyOf(difficulty, maxDifficulty),
       child: ExcludeSemantics(
         child: Row(
           mainAxisSize: MainAxisSize.min,

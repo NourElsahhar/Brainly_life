@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
@@ -19,10 +20,10 @@ class SubjectHeaderCard extends StatelessWidget {
     final days = overview.daysUntilExam;
     final date = DateFormat('EEE, d MMM')
         .format(DateKeyUtils.parse(overview.examDateKey));
-    if (days < 0) return 'Exam was on $date';
-    if (days == 0) return 'Exam today · $date';
-    if (days == 1) return 'Exam on $date · tomorrow';
-    return 'Exam on $date · in $days days';
+    if (days < 0) return AppStrings.studyExamWasOn(date);
+    if (days == 0) return AppStrings.studyExamTodayOn(date);
+    if (days == 1) return AppStrings.studyExamOnTomorrow(date);
+    return AppStrings.studyExamOnInDays(date, days);
   }
 
   @override
@@ -55,8 +56,10 @@ class SubjectHeaderCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.s4),
                 Text(
-                  '${overview.doneTopicCount} of ${overview.topicCount} '
-                  'topics done',
+                  AppStrings.studyTopicsDone(
+                    overview.doneTopicCount,
+                    overview.topicCount,
+                  ),
                   style: context.text.bodyMedium?.copyWith(
                     color: p.textSecondary,
                   ),
@@ -66,7 +69,7 @@ class SubjectHeaderCard extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.s4),
           Semantics(
-            label: '$percent percent done',
+            label: AppStrings.studyPercentDone(percent),
             child: ExcludeSemantics(
               child: SizedBox.square(
                 dimension: _ringSize,

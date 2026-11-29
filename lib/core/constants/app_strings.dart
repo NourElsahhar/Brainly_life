@@ -192,6 +192,56 @@ class AppStrings {
   static const String studyExamDateInPast =
       'The exam date cannot be in the past';
 
+  // Subject page
+  static const String studySubjectTitle = 'Subject';
+  static const String studyDeleteSubject = 'Delete subject';
+  static const String studyGeneratePlan = 'Generate study plan';
+  static const String studyBackToSubjects = 'Back to subjects';
+  static const String studyTopicsTitle = 'Topics';
+  static const String studyAddTopic = 'Add topic';
+  static const String studyNoTopics =
+      'No topics yet. Add the chapters or lessons you need to study, then '
+      'generate a plan.';
+  static const String studyTopicSaved = 'Topic saved';
+  static String studyDeleteTopicTitle(String title) => 'Delete "$title"?';
+  static const String studyDeleteTopicMessage =
+      'Its planned sessions will be deleted too.';
+  static String studyTopicsDone(int done, int total) =>
+      '$done of $total topics done';
+  static String studyPercentDone(int percent) => '$percent percent done';
+  static String studyExamWasOn(String date) => 'Exam was on $date';
+  static String studyExamTodayOn(String date) => 'Exam today · $date';
+  static String studyExamOnTomorrow(String date) => 'Exam on $date · tomorrow';
+  static String studyExamOnInDays(String date, int days) =>
+      'Exam on $date · in $days days';
+
+  // Topics
+  static const String studyNewTopic = 'New topic';
+  static const String studyEditTopic = 'Edit topic';
+  static const String studyTopicNotFound = 'Topic not found';
+  static const String studyTopicTitleLabel = 'Topic title';
+  static const String studyTopicTitleHint = "e.g. Newton's laws";
+  static const String studyDifficultyLabel = 'Difficulty';
+  static const String studyDifficultyHelper = '1 = easy, 5 = hard';
+  static String studyDifficultyOf(int level, int max) =>
+      'Difficulty $level of $max';
+  static const String studyEstimatedHoursLabel = 'Estimated hours';
+  static const String studyEstimatedHoursHint = 'e.g. 1.5';
+  static const String studyHoursRange = 'Between 0.5 and 200 hours.';
+  static const String studyStatusLabel = 'Status';
+  static const String studySaveTopic = 'Save topic';
+  static const String studyDeleteTopic = 'Delete topic';
+  static const String studyTopicOptions = 'Topic options';
+  static String studyEstimated(String duration) => 'Est. $duration';
+  static const String studyTopicDone = 'Done';
+  static const String studyTopicInProgress = 'In progress';
+  static const String studyTopicNotStarted = 'Not started';
+  static const String studyTopicTitleRequired = 'Enter a topic title';
+  static const String studyDifficultyRequired = 'Pick a difficulty';
+  static const String studyHoursRequired = 'Enter the estimated hours';
+  static const String studyHoursNotNumber = 'Enter a number, e.g. 1.5';
+  static const String studyHoursOutOfRange = 'Use between 0.5 and 200 hours';
+
   // ===== Habits (M4) =====
   static const String habitsTitle = 'Habits';
   static const String habitsEmptyTitle = 'Start your first habit';
