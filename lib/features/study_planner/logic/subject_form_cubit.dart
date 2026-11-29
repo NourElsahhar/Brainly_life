@@ -5,6 +5,7 @@ import 'package:brainly_life/features/study_planner/data/models/subject_model.da
 import 'package:brainly_life/features/study_planner/data/repositories/study_repository.dart';
 import 'package:brainly_life/features/study_planner/logic/subject_form_state.dart';
 import 'package:clock/clock.dart';
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Drives the new / edit subject screen.
@@ -119,21 +120,21 @@ class SubjectFormCubit extends Cubit<SubjectFormState> {
 
   String? get _nameError {
     final name = _name.trim();
-    if (name.isEmpty) return 'Enter a subject name';
+    if (name.isEmpty) return AppStrings.studySubjectNameRequired;
     if (name.length > maxNameLength) {
-      return 'Use $maxNameLength characters or fewer';
+      return AppStrings.studyNameTooLong(maxNameLength);
     }
     return null;
   }
 
   String? get _examDateError {
     final key = _examDateKey;
-    if (key == null) return 'Pick the exam date';
+    if (key == null) return AppStrings.studyExamDateRequired;
     // An old exam date may stay when editing, but a new one cannot be past.
     final changed = !_isEdit || key != _originalExamKey;
     final todayKey = DateKeyUtils.toDateKey(_clock.now(), timezone: _timezone);
     if (changed && key.compareTo(todayKey) < 0) {
-      return 'The exam date cannot be in the past';
+      return AppStrings.studyExamDateInPast;
     }
     return null;
   }

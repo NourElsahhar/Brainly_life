@@ -6,6 +6,7 @@ import 'package:brainly_life/features/study_planner/presentation/study_planner_p
 import 'package:brainly_life/features/study_planner/presentation/widgets/subject_card.dart';
 import 'package:brainly_life/injection.dart';
 import 'package:flutter/material.dart';
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -35,7 +36,7 @@ class SubjectsView extends StatelessWidget {
         : StudyPlannerPaths.editSubject(subjectId);
     final saved = await context.push<bool>(path);
     if (saved != true || !context.mounted) return;
-    AppSnackBar.success(context, 'Subject saved');
+    AppSnackBar.success(context, AppStrings.studySubjectSaved);
     await cubit.load();
   }
 
@@ -49,7 +50,7 @@ class SubjectsView extends StatelessWidget {
     );
     if (!context.mounted) return;
     if (deletedName != null) {
-      AppSnackBar.success(context, '"$deletedName" deleted');
+      AppSnackBar.success(context, AppStrings.studyDeleted(deletedName));
     }
     await cubit.load();
   }
@@ -59,15 +60,11 @@ class SubjectsView extends StatelessWidget {
     SubjectOverview overview,
   ) async {
     final cubit = context.read<SubjectsCubit>();
-    final topics = overview.topicCount;
     final ok = await ConfirmDialog.show(
       context,
-      title: 'Delete "${overview.subject.name}"?',
-      message: topics == 0
-          ? 'Its planned sessions will be deleted too.'
-          : 'Its $topics ${topics == 1 ? 'topic' : 'topics'} and planned '
-                'sessions will be deleted too.',
-      confirmLabel: 'Delete',
+      title: AppStrings.studyDeleteSubjectTitle(overview.subject.name),
+      message: AppStrings.studyDeleteSubjectMessage(overview.topicCount),
+      confirmLabel: AppStrings.studyDelete,
       isDestructive: true,
     );
     if (ok) await cubit.deleteSubject(overview.subject);
@@ -86,7 +83,7 @@ class SubjectsView extends StatelessWidget {
     if (failure != null) {
       AppSnackBar.error(context, failure.userMessage);
     } else if (deletedName != null) {
-      AppSnackBar.success(context, '"$deletedName" deleted');
+      AppSnackBar.success(context, AppStrings.studyDeleted(deletedName));
     }
   }
 
@@ -99,10 +96,10 @@ class SubjectsView extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: const BaseetAppBar.inner(title: 'Subjects'),
+      appBar: const BaseetAppBar.inner(title: AppStrings.studySubjectsTitle),
       floatingActionButton: hasList
           ? FloatingActionButton(
-              tooltip: 'Add subject',
+              tooltip: AppStrings.studyAddSubject,
               onPressed: () => _openForm(context),
               child: const Icon(Icons.add_rounded),
             )
@@ -113,9 +110,9 @@ class SubjectsView extends StatelessWidget {
           SubjectsInitial() || SubjectsLoading() => const LoadingView(),
           SubjectsEmpty() => EmptyView(
             icon: Icons.menu_book_rounded,
-            title: 'No subjects yet',
-            message: 'Add your first subject to start planning your studies.',
-            actionLabel: 'Add your first subject',
+            title: AppStrings.studySubjectsEmptyTitle,
+            message: AppStrings.studySubjectsEmptyMessage,
+            actionLabel: AppStrings.studyAddFirstSubject,
             onAction: () => _openForm(context),
           ),
           SubjectsError(:final failure) => ErrorView(

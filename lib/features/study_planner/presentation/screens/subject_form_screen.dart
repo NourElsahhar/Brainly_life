@@ -5,6 +5,7 @@ import 'package:brainly_life/features/study_planner/logic/subject_form_cubit.dar
 import 'package:brainly_life/features/study_planner/logic/subject_form_state.dart';
 import 'package:brainly_life/injection.dart';
 import 'package:clock/clock.dart';
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -57,7 +58,9 @@ class SubjectFormView extends StatelessWidget {
     final isEdit = subjectId != null;
     return Scaffold(
       appBar: BaseetAppBar.inner(
-        title: isEdit ? 'Edit subject' : 'New subject',
+        title: isEdit
+            ? AppStrings.studyEditSubject
+            : AppStrings.studyNewSubject,
       ),
       body: BlocConsumer<SubjectFormCubit, SubjectFormState>(
         listener: _onStateChanged,
@@ -65,9 +68,9 @@ class SubjectFormView extends StatelessWidget {
           SubjectFormStatus.loading => const LoadingView(),
           SubjectFormStatus.notFound => EmptyView(
             icon: Icons.search_off_rounded,
-            title: 'Subject not found',
-            message: 'It may have been deleted.',
-            actionLabel: 'Back',
+            title: AppStrings.studySubjectNotFound,
+            message: AppStrings.studyMaybeDeleted,
+            actionLabel: AppStrings.studyBack,
             onAction: () => context.pop(),
           ),
           SubjectFormStatus.loadFailed => ErrorView(
@@ -126,8 +129,8 @@ class _SubjectFormFieldsState extends State<_SubjectFormFields> {
       padding: const EdgeInsets.all(AppSpacing.screenMargin),
       children: [
         AppTextField(
-          label: 'Subject name',
-          hint: 'e.g. Physics',
+          label: AppStrings.studySubjectNameLabel,
+          hint: AppStrings.studySubjectNameHint,
           controller: _name,
           maxLength: SubjectFormCubit.maxNameLength,
           errorText: state.nameError,
@@ -136,13 +139,13 @@ class _SubjectFormFieldsState extends State<_SubjectFormFields> {
         ),
         const SizedBox(height: AppSpacing.s5),
         ColorPickerRow(
-          label: 'Color',
+          label: AppStrings.studyColorLabel,
           selectedColorValue: state.colorValue,
           onChanged: cubit.colorChanged,
         ),
         const SizedBox(height: AppSpacing.s5),
         DateTimePickerField(
-          label: 'Exam date',
+          label: AppStrings.studyExamDateLabel,
           mode: DateTimePickerMode.date,
           value: examKey == null ? null : DateKeyUtils.parse(examKey),
           errorText: state.examDateError,
@@ -151,7 +154,7 @@ class _SubjectFormFieldsState extends State<_SubjectFormFields> {
           onChanged: cubit.examDateChanged,
         ),
         const SizedBox(height: AppSpacing.s5),
-        Text('Priority', style: context.text.titleSmall),
+        Text(AppStrings.studyPriorityLabel, style: context.text.titleSmall),
         const SizedBox(height: AppSpacing.s2),
         Wrap(
           spacing: AppSpacing.s2,
@@ -174,7 +177,7 @@ class _SubjectFormFieldsState extends State<_SubjectFormFields> {
                 const SizedBox(width: AppSpacing.s3),
                 Expanded(
                   child: Text(
-                    'Add topics after saving, then generate your study plan.',
+                    AppStrings.studySubjectFormTip,
                     style: context.text.bodyMedium,
                   ),
                 ),
@@ -184,7 +187,9 @@ class _SubjectFormFieldsState extends State<_SubjectFormFields> {
         ],
         const SizedBox(height: AppSpacing.s6),
         AppButton(
-          label: state.isEdit ? 'Save changes' : 'Save subject',
+          label: state.isEdit
+              ? AppStrings.studySaveChanges
+              : AppStrings.studySaveSubject,
           isLoading: isSaving,
           onPressed: isSaving ? null : cubit.save,
         ),
