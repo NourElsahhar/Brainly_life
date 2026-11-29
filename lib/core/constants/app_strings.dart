@@ -145,6 +145,53 @@ class AppStrings {
 
   // ===== Study planner (M2) =====
 
+  // Subjects list
+  static const String studySubjectsTitle = 'Subjects';
+  static const String studyAddSubject = 'Add subject';
+  static const String studySubjectsEmptyTitle = 'No subjects yet';
+  static const String studySubjectsEmptyMessage =
+      'Add your first subject to start planning your studies.';
+  static const String studyAddFirstSubject = 'Add your first subject';
+  static const String studySubjectSaved = 'Subject saved';
+  static const String studyMore = 'More';
+  static const String studyEdit = 'Edit';
+  static const String studyDelete = 'Delete';
+  static String studyDeleted(String name) => '"$name" deleted';
+  static String studyDeleteSubjectTitle(String name) => 'Delete "$name"?';
+  static String studyDeleteSubjectMessage(int topics) => topics == 0
+      ? 'Its planned sessions will be deleted too.'
+      : 'Its $topics ${topics == 1 ? 'topic' : 'topics'} and planned '
+            'sessions will be deleted too.';
+  static String studyTopicsProgress(int done, int total) =>
+      '$done of $total topics';
+  static String studyExamOver(String date) => 'Exam is over · $date';
+  static const String studyExamToday = 'Exam today';
+  static String studyExamTomorrow(String date) => 'Exam tomorrow · $date';
+  static String studyExamInDays(int days, String date) =>
+      'Exam in $days days · $date';
+  static String studyExamOn(String date) => 'Exam $date';
+
+  // Subject form
+  static const String studyNewSubject = 'New subject';
+  static const String studyEditSubject = 'Edit subject';
+  static const String studySubjectNotFound = 'Subject not found';
+  static const String studyMaybeDeleted = 'It may have been deleted.';
+  static const String studyBack = 'Back';
+  static const String studySubjectNameLabel = 'Subject name';
+  static const String studySubjectNameHint = 'e.g. Physics';
+  static const String studyColorLabel = 'Color';
+  static const String studyExamDateLabel = 'Exam date';
+  static const String studyPriorityLabel = 'Priority';
+  static const String studySubjectFormTip =
+      'Add topics after saving, then generate your study plan.';
+  static const String studySaveChanges = 'Save changes';
+  static const String studySaveSubject = 'Save subject';
+  static const String studySubjectNameRequired = 'Enter a subject name';
+  static String studyNameTooLong(int max) => 'Use $max characters or fewer';
+  static const String studyExamDateRequired = 'Pick the exam date';
+  static const String studyExamDateInPast =
+      'The exam date cannot be in the past';
+
   // ===== Habits (M4) =====
   static const String habitsTitle = 'Habits';
   static const String habitsEmptyTitle = 'Start your first habit';

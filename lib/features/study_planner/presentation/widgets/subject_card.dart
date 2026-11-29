@@ -2,6 +2,7 @@ import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
 import 'package:brainly_life/features/study_planner/logic/subjects_state.dart';
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -53,7 +54,7 @@ class SubjectCard extends StatelessWidget {
                 ),
               ),
               PopupMenuButton<_CardAction>(
-                tooltip: 'More',
+                tooltip: AppStrings.studyMore,
                 icon: Icon(Icons.more_horiz_rounded, color: p.textSecondary),
                 onSelected: (action) {
                   switch (action) {
@@ -64,10 +65,13 @@ class SubjectCard extends StatelessWidget {
                   }
                 },
                 itemBuilder: (context) => const [
-                  PopupMenuItem(value: _CardAction.edit, child: Text('Edit')),
+                  PopupMenuItem(
+                    value: _CardAction.edit,
+                    child: Text(AppStrings.studyEdit),
+                  ),
                   PopupMenuItem(
                     value: _CardAction.delete,
-                    child: Text('Delete'),
+                    child: Text(AppStrings.studyDelete),
                   ),
                 ],
               ),
@@ -85,7 +89,10 @@ class SubjectCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.s2),
           Text(
-            '${overview.doneTopicCount} of ${overview.topicCount} topics',
+            AppStrings.studyTopicsProgress(
+              overview.doneTopicCount,
+              overview.topicCount,
+            ),
             style: context.text.bodySmall?.copyWith(color: p.textSecondary),
           ),
         ],
@@ -136,11 +143,11 @@ class _ExamChip extends StatelessWidget {
     final days = overview.daysUntilExam;
     final date = DateFormat('d MMM')
         .format(DateKeyUtils.parse(overview.examDateKey));
-    if (days < 0) return 'Exam is over · $date';
-    if (days == 0) return 'Exam today';
-    if (days == 1) return 'Exam tomorrow · $date';
-    if (days <= _soonDays) return 'Exam in $days days · $date';
-    return 'Exam $date';
+    if (days < 0) return AppStrings.studyExamOver(date);
+    if (days == 0) return AppStrings.studyExamToday;
+    if (days == 1) return AppStrings.studyExamTomorrow(date);
+    if (days <= _soonDays) return AppStrings.studyExamInDays(days, date);
+    return AppStrings.studyExamOn(date);
   }
 
   @override
