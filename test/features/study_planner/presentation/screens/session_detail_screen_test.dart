@@ -112,6 +112,7 @@ void main() {
     expect(find.text('Planned: 45 min'), findsOneWidget);
     expect(find.text('Planned'), findsOneWidget);
     expect(find.text('Start focus session'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Skip session'), 100);
     expect(find.text('Skip session'), findsOneWidget);
     expect(find.textContaining('Finish opens after 23 min'), findsOneWidget);
   });
@@ -144,6 +145,7 @@ void main() {
     await addPlan();
     await pumpScreen(tester, 'today');
 
+    await tester.scrollUntilVisible(find.text('Skip session'), 100);
     await tester.tap(find.text('Skip session'));
     await tester.pumpAndSettle();
     expect(find.text('Skip this session?'), findsOneWidget);
@@ -152,6 +154,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Skipped'), findsOneWidget);
+  });
+
+  testWidgets('notes are added from the sheet', (tester) async {
+    await addPlan();
+    await pumpScreen(tester, 'today');
+    expect(find.text('Add what to cover or remember.'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit notes'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Solve 10 problems.');
+    await tester.tap(find.text('Save notes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Solve 10 problems.'), findsOneWidget);
   });
 
   testWidgets('a removed session says so', (tester) async {

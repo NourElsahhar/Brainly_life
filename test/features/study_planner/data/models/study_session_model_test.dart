@@ -66,6 +66,23 @@ void main() {
       expect(restored.actualMinutes, 50);
     });
 
+    test('notes survive a round trip', () {
+      final withNotes = session.copyWith(notes: 'Solve 10 problems.');
+
+      final restored = StudySession.fromFirestore(
+        'session_1',
+        withNotes.toFirestore(),
+      );
+
+      expect(restored.notes, 'Solve 10 problems.');
+    });
+
+    test('a session saved without notes reads them as empty', () {
+      final data = session.toFirestore()..remove('notes');
+
+      expect(StudySession.fromFirestore('session_1', data).notes, '');
+    });
+
     test('a pending server timestamp (null) is read as null', () {
       final restored = StudySession.fromFirestore('session_1', {
         ...session.toFirestore(),

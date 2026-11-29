@@ -8,6 +8,7 @@ import 'package:brainly_life/features/study_planner/data/models/topic_model.dart
 import 'package:brainly_life/features/study_planner/data/repositories/mock_study_repository.dart';
 import 'package:brainly_life/features/study_planner/logic/local_time.dart';
 import 'package:brainly_life/features/study_planner/logic/plan_validator.dart';
+import 'package:brainly_life/core/errors/failure.dart';
 import 'package:brainly_life/features/study_planner/logic/session_detail_cubit.dart';
 import 'package:brainly_life/features/study_planner/logic/session_detail_state.dart';
 import 'package:clock/clock.dart';
@@ -185,6 +186,25 @@ void main() {
     await _settle();
     expect(cubit.state.session?.dateKey, '2026-11-19');
     expect(cubit.startMinuteOf(cubit.state.session!), 17 * 60);
+  });
+
+  test('notes are saved trimmed, in any status', () async {
+    await open('today');
+
+    await cubit.saveNotes('  Solve 10 problems.  ');
+    await _settle();
+
+    expect(cubit.state.session?.notes, 'Solve 10 problems.');
+  });
+
+  test('notes longer than 500 characters are refused', () async {
+    await open('today');
+
+    await cubit.saveNotes('a' * 501);
+    await _settle();
+
+    expect(cubit.state.actionFailure, isA<ValidationFailure>());
+    expect(cubit.state.session?.notes, '');
   });
 
   test('a session of an older plan cannot move', () async {

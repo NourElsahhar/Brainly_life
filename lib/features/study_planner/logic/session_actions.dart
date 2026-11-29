@@ -138,6 +138,25 @@ class SessionActions {
     return _save(moved);
   }
 
+  /// Saves [notes] on [session], trimmed. Allowed in any status: a done
+  /// session can keep what the user wants to remember.
+  Future<SessionActionOutcome> saveNotes(StudySession session, String notes) {
+    final text = notes.trim();
+    if (text.length > StudySession.maxNotesLength) {
+      return Future.value(
+        const ActionFailed(
+          ValidationFailure(
+            userMessage:
+                'Notes can be at most ${StudySession.maxNotesLength} '
+                'characters.',
+          ),
+        ),
+      );
+    }
+    if (text == session.notes) return Future.value(const ActionNotAllowed());
+    return _save(session.copyWith(notes: text));
+  }
+
   Future<SessionActionOutcome> _save(StudySession session) async {
     final result = await _repository.updateSession(session);
     return switch (result) {

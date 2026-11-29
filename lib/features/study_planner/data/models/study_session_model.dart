@@ -9,13 +9,9 @@ part 'study_session_model.freezed.dart';
 @freezed
 abstract class StudySession with _$StudySession {
   const StudySession._();
-
-  /// Shortest allowed session (Master Document B.2, task 10). The AI
-  /// response schema and the Firestore rules use the same limits.
   static const int minPlannedMinutes = 10;
-
-  /// Longest allowed session.
   static const int maxPlannedMinutes = 180;
+  static const int maxNotesLength = 500;
 
   const factory StudySession({
     required String id,
@@ -27,6 +23,7 @@ abstract class StudySession with _$StudySession {
     required int plannedMinutes,
     @Default(0) int actualMinutes,
     @Default(SessionStatus.planned) SessionStatus status,
+    @Default('') String notes,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) = _StudySession;
@@ -42,6 +39,7 @@ abstract class StudySession with _$StudySession {
       plannedMinutes: requireField<int>(data, 'plannedMinutes'),
       actualMinutes: requireField<int>(data, 'actualMinutes'),
       status: parseEnum(SessionStatus.values, data['status'], 'status'),
+      notes: optionalField<String>(data, 'notes') ?? '',
       createdAt: optionalDate(data, 'createdAt'),
       updatedAt: optionalDate(data, 'updatedAt'),
     );
@@ -57,6 +55,7 @@ abstract class StudySession with _$StudySession {
       'plannedMinutes': plannedMinutes,
       'actualMinutes': actualMinutes,
       'status': status.name,
+      'notes': notes,
     };
   }
 }
