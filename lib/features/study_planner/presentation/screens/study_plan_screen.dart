@@ -16,8 +16,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-/// The Plan tab: the weekly study plan (design 13), or "No study plan yet"
-/// (design 14).
 class StudyPlanScreen extends StatelessWidget {
   const StudyPlanScreen({super.key});
 
@@ -33,8 +31,6 @@ class StudyPlanScreen extends StatelessWidget {
 class StudyPlanView extends StatelessWidget {
   const StudyPlanView({super.key});
 
-  /// Opens another page, then reloads: subjects, topics or the active plan
-  /// may have changed there.
   Future<void> _openAndReload(BuildContext context, String path) async {
     final cubit = context.read<PlanCubit>();
     await context.push<Object?>(path);
@@ -101,13 +97,13 @@ class StudyPlanView extends StatelessWidget {
           ),
           PlanViewStatus.loaded => _Week(
             state: state,
-            // The detail screen and this week watch the same sessions, so
-            // nothing needs reloading when it closes.
             onOpenSession: (session) =>
                 context.push<Object?>(StudyPlannerPaths.session(session.id)),
             onStartFocus: (session) => context.push<Object?>(
               AppRoutes.focusPath(studySessionId: session.id),
             ),
+            onAdjust: () =>
+                _openAndReload(context, StudyPlannerPaths.adjustPlan),
           ),
         },
       ),
@@ -120,11 +116,13 @@ class _Week extends StatelessWidget {
     required this.state,
     required this.onOpenSession,
     required this.onStartFocus,
+    required this.onAdjust,
   });
 
   final PlanState state;
   final ValueChanged<StudySession> onOpenSession;
   final ValueChanged<StudySession> onStartFocus;
+  final VoidCallback onAdjust;
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +136,6 @@ class _Week extends StatelessWidget {
         : '$dayName · ${sessions.length} '
               '${sessions.length == 1 ? 'session' : 'sessions'} · '
               '${formatStudyMinutes(state.selectedMinutes)}';
-
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.screenMargin),
       children: [
@@ -183,6 +180,13 @@ class _Week extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.s3),
         ],
+        Center(
+          child: TextButton.icon(
+            onPressed: onAdjust,
+            icon: const Icon(Icons.tune_rounded),
+            label: const Text('Adjust plan'),
+          ),
+        ),
       ],
     );
   }

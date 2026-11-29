@@ -274,6 +274,59 @@ void main() {
       expect(result.failureOrNull, isA<ValidationFailure>());
       expect((await repository.getActivePlan()).dataOrNull?.id, 'plan_sample');
     });
+
+    test('applyAdjustment marks, removes and adds in the same plan', () async {
+      final repository = _sampleRepository();
+      final plan = (await repository.getActivePlan()).dataOrNull!;
+      final before = (await repository.getSessionsForPlan(plan.id)).dataOrNull!;
+      final toMiss = before.firstWhere((s) => s.id == 'session_today_1');
+      final toRemove = before.firstWhere(
+        (s) => s.id != toMiss.id && s.status == SessionStatus.planned,
+      );
+
+      final result = await repository.applyAdjustment(
+        plan.copyWith(endDate: DateTime.utc(2026, 12, 10)),
+        missedSessions: [toMiss.copyWith(status: SessionStatus.missed)],
+        removedSessionIds: [toRemove.id],
+        newSessions: [_session('session_new', plan.id)],
+      );
+      final after = (await repository.getSessionsForPlan(plan.id)).dataOrNull!;
+      final active = (await repository.getActivePlan()).dataOrNull!;
+
+      expect(result.isSuccess, isTrue);
+      expect(active.id, plan.id);
+      expect(active.endDate, DateTime.utc(2026, 12, 10));
+      expect(
+        after.firstWhere((s) => s.id == toMiss.id).status,
+        SessionStatus.missed,
+      );
+      expect(after.any((s) => s.id == toRemove.id), isFalse);
+      expect(after.any((s) => s.id == 'session_new'), isTrue);
+    });
+
+    test(
+      'applyAdjustment needs the active plan and its own sessions',
+      () async {
+        final repository = _sampleRepository();
+        final plan = (await repository.getActivePlan()).dataOrNull!;
+
+        final unknownPlan = await repository.applyAdjustment(
+          _plan('plan_x'),
+          missedSessions: const [],
+          removedSessionIds: const [],
+          newSessions: const [],
+        );
+        final foreignSession = await repository.applyAdjustment(
+          plan,
+          missedSessions: const [],
+          removedSessionIds: const [],
+          newSessions: [_session('session_new', 'plan_x')],
+        );
+
+        expect(unknownPlan.failureOrNull, isA<NotFoundFailure>());
+        expect(foreignSession.failureOrNull, isA<ValidationFailure>());
+      },
+    );
   });
 
   group('sessions', () {

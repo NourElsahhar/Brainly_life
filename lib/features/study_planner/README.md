@@ -22,8 +22,7 @@ with "Try again".
 | Plan wizard, AI generation (Firebase AI Logic) | Done |
 | Plan preview (edit, remove, save) | Done |
 | Weekly plan (Plan tab) and Session detail (focus, finish, reschedule, skip, notes) | Done |
-| Adjust plan | Not started |
-| Firestore data source, rules, indexes | Not started |
+| Adjust plan (missed sessions, new hours, "available from"; AI `adjust` mode, saved in one write) | Done | Firestore data source, rules, indexes | Not started |
 
 Timezone: every day calculation uses the signed-in user's
 `settings.timezone` (`studyPlannerTimezone` in `study_planner_injection.dart`).

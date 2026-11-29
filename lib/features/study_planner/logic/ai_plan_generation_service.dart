@@ -23,6 +23,9 @@ import 'package:clock/clock.dart';
 /// [PlanValidator]. Any problem gives `Failed(AiFailure)`; nothing is saved
 /// here (the preview saves after the user accepts).
 ///
+/// For an adjustment (`request.basePlan`), the sessions belong to the
+/// adjusted plan and must not overlap the sessions it keeps.
+///
 /// `settings.aiEnabled` is checked by the AiClient itself, which fails with
 /// `AiErrorCode.disabled` when AI is off.
 class AiPlanGenerationService implements PlanGenerationService {
@@ -60,8 +63,8 @@ class AiPlanGenerationService implements PlanGenerationService {
       return Result.failure(failure);
     }
     final data = aiResult.dataOrNull!.data;
-
-    final planId = _repository.newPlanId();
+    final basePlan = request.basePlan;
+    final planId = basePlan?.id ?? _repository.newPlanId();
     final List<StudySession> sessions;
     try {
       sessions = StudyPlanResponseParser(timezone: _timezone)
@@ -81,6 +84,7 @@ class AiPlanGenerationService implements PlanGenerationService {
       },
       constraints: request.constraints,
       days: request.days,
+      existingSessions: request.adjustment?.bookedSessions ?? const [],
     );
     if (!validation.isValid) {
       _debugLog?.call(
@@ -93,15 +97,22 @@ class AiPlanGenerationService implements PlanGenerationService {
     }
 
     sessions.sort((a, b) => a.startAt.compareTo(b.startAt));
-    final plan = StudyPlan(
-      id: planId,
-      title: defaultPlanTitle,
-      startDate: _dayStart(request.days.first.dateKey),
-      endDate: _dayStart(request.days.last.dateKey),
-      generatedBy: PlanGenerator.ai,
-      promptVersion: StudyPlanPayloadBuilder.promptVersion,
-      constraints: request.constraints,
-    );
+    final endDate = _dayStart(request.days.last.dateKey);
+    final plan =
+        basePlan?.copyWith(
+          endDate: endDate,
+          promptVersion: StudyPlanPayloadBuilder.promptVersion,
+          constraints: request.constraints,
+        ) ??
+        StudyPlan(
+          id: planId,
+          title: defaultPlanTitle,
+          startDate: _dayStart(request.days.first.dateKey),
+          endDate: endDate,
+          generatedBy: PlanGenerator.ai,
+          promptVersion: StudyPlanPayloadBuilder.promptVersion,
+          constraints: request.constraints,
+        );
     return Result.success(
       GeneratedPlan(plan: plan, sessions: sessions, request: request),
     );

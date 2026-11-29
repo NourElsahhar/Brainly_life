@@ -209,6 +209,46 @@ class MockStudyRepository
     return const Result<void>.success(null);
   }
 
+  @override
+  Future<Result<void>> applyAdjustment(
+    StudyPlan plan, {
+    required List<StudySession> missedSessions,
+    required List<String> removedSessionIds,
+    required List<StudySession> newSessions,
+  }) async {
+    final existing = _plans[plan.id];
+    if (existing == null || existing.status != PlanStatus.active) {
+      return const Result.failure(NotFoundFailure());
+    }
+    if (newSessions.any((session) => session.planId != plan.id)) {
+      return const Result.failure(
+        ValidationFailure(
+          userMessage: 'Every session must belong to the plan being adjusted.',
+        ),
+      );
+    }
+
+    final now = _now();
+    _plans[plan.id] = plan.copyWith(
+      createdAt: existing.createdAt,
+      updatedAt: now,
+    );
+    for (final session in missedSessions) {
+      final old = _sessions[session.id];
+      if (old == null) continue;
+      _sessions[session.id] = old.copyWith(
+        status: SessionStatus.missed,
+        updatedAt: now,
+      );
+    }
+    removedSessionIds.forEach(_sessions.remove);
+    for (final session in newSessions) {
+      _sessions[session.id] = session.copyWith(createdAt: now, updatedAt: now);
+    }
+    _notifyChanged();
+    return const Result<void>.success(null);
+  }
+
   /// Archives the active plan and removes its sessions that are still planned.
   void _archiveActivePlans(DateTime now) {
     for (final entry in _plans.entries.toList()) {

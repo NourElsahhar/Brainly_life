@@ -15,6 +15,7 @@ import 'package:brainly_life/features/study_planner/logic/plan_preview_state.dar
 import 'package:brainly_life/features/study_planner/logic/plan_validator.dart';
 import 'package:brainly_life/features/study_planner/logic/study_plan_payload.dart';
 import 'package:clock/clock.dart';
+import 'package:brainly_life/features/study_planner/logic/plan_adjuster.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -211,6 +212,49 @@ void main() {
     expect(active?.id, 'plan-1');
     final saved = (await repository.getSessionsForPlan('plan-1')).dataOrNull!;
     expect(saved.map((s) => s.id), ['a']);
+    await cubit.close();
+  });
+
+  test('saving an adjustment updates the active plan', () async {
+    // The active plan: one session already over, one later today.
+    final plan = _generated(const []).plan;
+    await repository.savePlan(plan, [
+      _session('past', '2026-11-20', 8 * 60),
+      _session('later', '2026-11-20', 18 * 60),
+    ]);
+    final adjustment = PlanAdjuster(clock: _clock, timezone: _cairo).adjust(
+      sessions: (await repository.getSessionsForPlan(plan.id)).dataOrNull!,
+      topics: const [_waves],
+    );
+    final request = StudyPlanPayloadBuilder(clock: _clock, timezone: _cairo)
+        .buildAdjust(
+          plan: plan,
+          adjustment: adjustment,
+          subjects: [_physics],
+          topics: const [_waves],
+          constraints: _constraints,
+        );
+    final cubit = PlanPreviewCubit(
+      repository,
+      generated: GeneratedPlan(
+        plan: plan,
+        sessions: [_session('new', '2026-11-21', 9 * 60)],
+        request: request,
+      ),
+      timezone: _cairo,
+      clock: _clock,
+    );
+    expect(cubit.isAdjustment, isTrue);
+
+    await cubit.save();
+
+    expect(cubit.state.status, PlanPreviewStatus.saved);
+    final saved = (await repository.getSessionsForPlan(plan.id)).dataOrNull!;
+    expect(
+      {for (final s in saved) s.id: s.status},
+      {'past': SessionStatus.missed, 'new': SessionStatus.planned},
+    );
+    expect((await repository.getActivePlan()).dataOrNull?.id, plan.id);
     await cubit.close();
   });
 

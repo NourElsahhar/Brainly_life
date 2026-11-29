@@ -58,6 +58,19 @@ abstract class StudyRepository {
   /// operations.
   Future<Result<void>> savePlan(StudyPlan plan, List<StudySession> sessions);
 
+  /// Saves an accepted adjustment of the active [plan] in one write (a
+  /// batch in Firestore): updates the plan (new end date and constraints),
+  /// marks [missedSessions] as missed, deletes [removedSessionIds] and adds
+  /// [newSessions]. Every new session must have `planId == plan.id`.
+  ///
+  /// Fails with a NotFoundFailure when [plan] is not the active plan.
+  Future<Result<void>> applyAdjustment(
+    StudyPlan plan, {
+    required List<StudySession> missedSessions,
+    required List<String> removedSessionIds,
+    required List<StudySession> newSessions,
+  });
+
   /// The active plan, or null when there is none.
   Future<Result<StudyPlan?>> getActivePlan();
 

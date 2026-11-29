@@ -1,14 +1,16 @@
 import 'package:brainly_life/core/utils/date_key_utils.dart';
 import 'package:brainly_life/features/study_planner/data/models/plan_constraints_model.dart';
 import 'package:brainly_life/features/study_planner/data/models/study_enums.dart';
+import 'package:brainly_life/features/study_planner/data/models/study_plan_model.dart';
 import 'package:brainly_life/features/study_planner/data/models/subject_model.dart';
 import 'package:brainly_life/features/study_planner/data/models/topic_model.dart';
 import 'package:brainly_life/features/study_planner/logic/local_time.dart';
+import 'package:brainly_life/features/study_planner/logic/plan_adjuster.dart';
 import 'package:brainly_life/features/study_planner/logic/planner_types.dart';
 import 'package:clock/clock.dart';
 
-/// The `studyPlan` AI payload for a new plan, plus the plan period that the
-/// validator needs afterwards.
+/// The `studyPlan` AI payload for a new plan or an adjustment, plus what
+/// the validator and the preview need afterwards.
 class StudyPlanRequest {
   const StudyPlanRequest({
     required this.payload,
@@ -16,6 +18,8 @@ class StudyPlanRequest {
     required this.subjects,
     required this.topics,
     required this.constraints,
+    this.basePlan,
+    this.adjustment,
   });
 
   /// Goes to `AiRequest.payload` unchanged.
@@ -30,10 +34,20 @@ class StudyPlanRequest {
 
   /// The user's time limits, as sent in the payload.
   final PlanConstraints constraints;
+
+  /// Adjustments only: the active plan that is being adjusted. The new
+  /// sessions belong to it.
+  final StudyPlan? basePlan;
+
+  /// Adjustments only: missed sessions to mark, planned sessions to remove,
+  /// and kept sessions the new ones must not overlap.
+  final PlanAdjustment? adjustment;
+
+  bool get isAdjustment => adjustment != null;
 }
 
 /// Builds the payload described by `payloadSchema` in
-/// `functions/src/ai/features/studyPlan.ts` (mode "new").
+/// `functions/src/ai/features/studyPlan.ts` (modes "new" and "adjust").
 ///
 /// Privacy (Master Document C.6): only ids, subject names, topic titles,
 /// dates and numbers. No uid, name, email or photo.
@@ -113,12 +127,7 @@ class StudyPlanPayloadBuilder {
         .toList();
 
     // The plan ends the day before the last exam, at most 60 days.
-    final lastExam = usedSubjects
-        .map(examDateKey)
-        .reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
-    var endDate = DateKeyUtils.addDays(lastExam, -1);
-    final maxEnd = DateKeyUtils.addDays(today, maxPlanDays - 1);
-    if (endDate.compareTo(maxEnd) > 0) endDate = maxEnd;
+    final endDate = _endDate(today, usedSubjects);
 
     final currentTime = LocalTime.formatTime(
       earliestStartMinute(
@@ -133,24 +142,10 @@ class StudyPlanPayloadBuilder {
       'startDate': today,
       'endDate': endDate,
       'constraints': constraints.toFirestore(),
-      'subjects': [
-        for (final subject in usedSubjects)
-          {
-            'id': subject.id,
-            'name': _shorten(subject.name.trim(), maxSubjectNameLength),
-            'examDate': examDateKey(subject),
-            'priority': _priorityName(subject.priority),
-          },
-      ],
+      'subjects': [for (final subject in usedSubjects) _subjectJson(subject)],
       'topics': [
         for (final topic in openTopics)
-          {
-            'id': topic.id,
-            'subjectId': topic.subjectId,
-            'title': topic.title.trim(),
-            'difficulty': topic.difficulty,
-            'remainingMinutes': remainingMinutes(topic),
-          },
+          _topicJson(topic, remainingMinutes(topic)),
       ],
       if (previousCompletionRatio != null)
         'completionRatio': previousCompletionRatio.clamp(0.0, 1.0),
@@ -164,6 +159,120 @@ class StudyPlanPayloadBuilder {
       constraints: constraints,
     );
   }
+
+  /// Builds the request that re-plans what [adjustment] left (mode
+  /// "adjust"): the remaining minutes of each topic, from [availableFrom]
+  /// (today when null or earlier) to the day before the last exam.
+  ///
+  /// Kept sessions ([PlanAdjustment.bookedSessions]) are sent as
+  /// `bookedMinutesByDate`, and nothing new may start today before they
+  /// end. Throws an [ArgumentError] when no work or no exam day is left;
+  /// the adjust screen checks that before.
+  StudyPlanRequest buildAdjust({
+    required StudyPlan plan,
+    required PlanAdjustment adjustment,
+    required List<Subject> subjects,
+    required List<Topic> topics,
+    required PlanConstraints constraints,
+    String? availableFrom,
+  }) {
+    final today = todayKey;
+    final startDate =
+        availableFrom != null && availableFrom.compareTo(today) > 0
+        ? availableFrom
+        : today;
+    final remaining = adjustment.remainingMinutesByTopic;
+
+    final plannable = subjects
+        .where((s) => DateKeyUtils.daysBetween(startDate, examDateKey(s)) >= 1)
+        .take(maxSubjects)
+        .toList();
+    final subjectIds = {for (final s in plannable) s.id};
+    final openTopics = topics
+        .where((t) => subjectIds.contains(t.subjectId))
+        .where((t) => (remaining[t.id] ?? 0) > 0)
+        .take(maxTopics)
+        .toList();
+    if (openTopics.isEmpty) {
+      throw ArgumentError('No work left to adjust.');
+    }
+    final usedSubjectIds = {for (final t in openTopics) t.subjectId};
+    final usedSubjects = plannable
+        .where((s) => usedSubjectIds.contains(s.id))
+        .toList();
+    final endDate = _endDate(startDate, usedSubjects);
+
+    // New sessions start after "now" and after anything kept today.
+    var earliest = earliestStartMinute(
+      LocalTime.minuteOfDay(clock.now(), timezone: timezone),
+    );
+    for (final kept in adjustment.bookedSessions) {
+      if (kept.dateKey != today) continue;
+      final end =
+          LocalTime.minuteOfDay(kept.startAt, timezone: timezone) +
+          kept.plannedMinutes;
+      if (end > earliest) earliest = end < 24 * 60 ? end : 24 * 60 - 1;
+    }
+
+    final booked = {
+      for (final entry in adjustment.bookedMinutesByDate.entries)
+        if (entry.key.compareTo(startDate) >= 0 &&
+            entry.key.compareTo(endDate) <= 0)
+          entry.key: entry.value,
+    };
+
+    final payload = <String, Object?>{
+      'mode': 'adjust',
+      'today': today,
+      'currentTime': LocalTime.formatTime(earliest),
+      'startDate': startDate,
+      'endDate': endDate,
+      'constraints': constraints.toFirestore(),
+      'subjects': [for (final subject in usedSubjects) _subjectJson(subject)],
+      'topics': [
+        for (final topic in openTopics)
+          _topicJson(topic, remaining[topic.id]!.clamp(1, maxTopicMinutes)),
+      ],
+      'completionRatio': adjustment.completionRatio.clamp(0.0, 1.0),
+      if (booked.isNotEmpty) 'bookedMinutesByDate': booked,
+    };
+
+    return StudyPlanRequest(
+      payload: payload,
+      days: PlannerDay.range(startDate, endDate),
+      subjects: usedSubjects,
+      topics: openTopics,
+      constraints: constraints,
+      basePlan: plan,
+      adjustment: adjustment,
+    );
+  }
+
+  /// The day before the last exam of [subjects], at most [maxPlanDays]
+  /// days from [startDate].
+  String _endDate(String startDate, List<Subject> subjects) {
+    final lastExam = subjects
+        .map(examDateKey)
+        .reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
+    final endDate = DateKeyUtils.addDays(lastExam, -1);
+    final maxEnd = DateKeyUtils.addDays(startDate, maxPlanDays - 1);
+    return endDate.compareTo(maxEnd) > 0 ? maxEnd : endDate;
+  }
+
+  Map<String, Object?> _subjectJson(Subject subject) => {
+    'id': subject.id,
+    'name': _shorten(subject.name.trim(), maxSubjectNameLength),
+    'examDate': examDateKey(subject),
+    'priority': _priorityName(subject.priority),
+  };
+
+  static Map<String, Object?> _topicJson(Topic topic, int minutes) => {
+    'id': topic.id,
+    'subjectId': topic.subjectId,
+    'title': topic.title.trim(),
+    'difficulty': topic.difficulty,
+    'remainingMinutes': minutes,
+  };
 
   static int earliestStartMinute(int nowMinute) {
     final withBuffer = nowMinute + startBufferMinutes;
