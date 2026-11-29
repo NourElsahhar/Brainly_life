@@ -12,14 +12,6 @@ import 'package:brainly_life/features/study_planner/logic/plan_validator.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Drives the "Your plan" preview (Master Document B.2): the user sees the
-/// AI plan grouped by day, can change a session's start time and length or
-/// remove it, then saves.
-///
-/// Every change is checked again with [PlanValidator], with the same rules
-/// as the AI answer. "Save plan" works only when the plan is valid, so an
-/// invalid plan is never saved. Saving replaces the active plan
-/// (`StudyRepository.savePlan` archives the old one).
 class PlanPreviewCubit extends Cubit<PlanPreviewState> {
   PlanPreviewCubit(
     this._repository, {
@@ -49,7 +41,8 @@ class PlanPreviewCubit extends Cubit<PlanPreviewState> {
     for (final t in _generated.request.topics) t.id: t,
   };
 
-  /// The longest session the user may pick (the wizard's session length).
+  bool get isAdjustment => _generated.request.isAdjustment;
+
   int get maxSessionMinutes => _generated.request.constraints.maxSessionMinutes;
 
   void removeSession(String sessionId) {
@@ -60,8 +53,6 @@ class PlanPreviewCubit extends Cubit<PlanPreviewState> {
     ]);
   }
 
-  /// Moves a session to [startMinute] (minutes after local midnight, same
-  /// day) and/or changes its length.
   void updateSession(
     String sessionId, {
     int? startMinute,
@@ -88,8 +79,6 @@ class PlanPreviewCubit extends Cubit<PlanPreviewState> {
     );
   }
 
-  /// Saves the plan and its sessions. Only when [PlanPreviewState.canSave]:
-  /// the plan is checked once more first, in case time passed.
   Future<void> save() async {
     if (!state.canSave) return;
     final sessions = state.sessions;
@@ -100,7 +89,15 @@ class PlanPreviewCubit extends Cubit<PlanPreviewState> {
     }
 
     emit(_copy(status: PlanPreviewStatus.saving));
-    final result = await _repository.savePlan(_generated.plan, sessions);
+    final adjustment = _generated.request.adjustment;
+    final result = adjustment == null
+        ? await _repository.savePlan(_generated.plan, sessions)
+        : await _repository.applyAdjustment(
+            _generated.plan,
+            missedSessions: adjustment.missedSessions,
+            removedSessionIds: adjustment.removedSessionIds,
+            newSessions: sessions,
+          );
     if (isClosed) return;
 
     switch (result) {
@@ -111,11 +108,9 @@ class PlanPreviewCubit extends Cubit<PlanPreviewState> {
     }
   }
 
-  /// The local start minute of [session], for the edit sheet.
   int startMinuteOf(StudySession session) =>
       LocalTime.minuteOfDay(session.startAt, timezone: _timezone);
 
-  /// Today's day key, so the screen can say "Today".
   String get todayKey =>
       DateKeyUtils.toDateKey(_clock.now(), timezone: _timezone);
 
@@ -156,6 +151,7 @@ class PlanPreviewCubit extends Cubit<PlanPreviewState> {
           },
           constraints: request.constraints,
           days: request.days,
+          existingSessions: request.adjustment?.bookedSessions ?? const [],
         )
         .violations;
   }
