@@ -60,52 +60,127 @@ class StudyPlanView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Study plan'),
-        centerTitle: false,
-        actions: [
-          IconButton(
-            tooltip: 'Subjects',
-            icon: const Icon(Icons.menu_book_rounded),
-            onPressed: () =>
+      appBar: const BaseetAppBar.main(),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Header(
+            onSubjects: () =>
                 _openAndReload(context, StudyPlannerPaths.subjects),
+            onNewPlan: () => _newPlan(context),
           ),
-          IconButton(
-            tooltip: 'New plan',
-            icon: const Icon(Icons.auto_awesome_rounded),
-            onPressed: () => _newPlan(context),
+          Expanded(child: _body(context)),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    return BlocConsumer<PlanCubit, PlanState>(
+      listenWhen: (previous, current) => current.actionFailure != null,
+      listener: _showMessages,
+      builder: (context, state) => switch (state.status) {
+        PlanViewStatus.loading => const LoadingView(),
+        PlanViewStatus.error => ErrorView(
+          failure: state.failure!,
+          onRetry: context.read<PlanCubit>().load,
+        ),
+        PlanViewStatus.noPlan => EmptyView(
+          icon: Icons.event_note_rounded,
+          title: 'No study plan yet',
+          message:
+              "Pick your subjects and we'll build a plan around your "
+              'exams.',
+          actionLabel: 'Create my plan',
+          onAction: () => _newPlan(context),
+        ),
+        PlanViewStatus.loaded => _Week(
+          state: state,
+          onOpenSession: (session) =>
+              context.push<Object?>(StudyPlannerPaths.session(session.id)),
+          onStartFocus: (session) => context.push<Object?>(
+            AppRoutes.focusPath(studySessionId: session.id),
+          ),
+          onAdjust: () => _openAndReload(context, StudyPlannerPaths.adjustPlan),
+        ),
+      },
+    );
+  }
+}
+
+/// "Study plan" with the Subjects and New plan buttons (design 13). Shown
+/// in every state: Subjects is needed before the first plan.
+class _Header extends StatelessWidget {
+  const _Header({required this.onSubjects, required this.onNewPlan});
+
+  final VoidCallback onSubjects;
+  final VoidCallback onNewPlan;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screenMargin,
+        AppSpacing.s2,
+        AppSpacing.s2,
+        0,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Study plan',
+              style: context.text.headlineMedium,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          _HeaderAction(
+            icon: Icons.menu_book_rounded,
+            label: 'Subjects',
+            onPressed: onSubjects,
+          ),
+          _HeaderAction(
+            icon: Icons.auto_awesome_rounded,
+            label: 'New plan',
+            onPressed: onNewPlan,
           ),
         ],
       ),
-      body: BlocConsumer<PlanCubit, PlanState>(
-        listenWhen: (previous, current) => current.actionFailure != null,
-        listener: _showMessages,
-        builder: (context, state) => switch (state.status) {
-          PlanViewStatus.loading => const LoadingView(),
-          PlanViewStatus.error => ErrorView(
-            failure: state.failure!,
-            onRetry: context.read<PlanCubit>().load,
-          ),
-          PlanViewStatus.noPlan => EmptyView(
-            icon: Icons.event_note_rounded,
-            title: 'No study plan yet',
-            message:
-                "Pick your subjects and we'll build a plan around your "
-                'exams.',
-            actionLabel: 'Create my plan',
-            onAction: () => _newPlan(context),
-          ),
-          PlanViewStatus.loaded => _Week(
-            state: state,
-            onOpenSession: (session) =>
-                context.push<Object?>(StudyPlannerPaths.session(session.id)),
-            onStartFocus: (session) => context.push<Object?>(
-              AppRoutes.focusPath(studySessionId: session.id),
-            ),
-            onAdjust: () =>
-                _openAndReload(context, StudyPlannerPaths.adjustPlan),
-          ),
-        },
+    );
+  }
+}
+
+/// An icon with its label under it, like the design.
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s3,
+          vertical: AppSpacing.s2,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: p.primary),
+            const SizedBox(height: AppSpacing.s1),
+            Text(label, style: context.text.labelMedium),
+          ],
+        ),
       ),
     );
   }

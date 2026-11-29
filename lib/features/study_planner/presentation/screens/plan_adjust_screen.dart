@@ -66,7 +66,7 @@ class PlanAdjustView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Adjust your plan')),
+      appBar: const BaseetAppBar.inner(title: 'Adjust your plan'),
       body: BlocConsumer<PlanAdjustCubit, PlanAdjustState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: _onStateChanged,

@@ -113,7 +113,6 @@ class SubjectDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final loaded = context.select<SubjectDetailCubit, SubjectDetailLoaded?>(
       (cubit) => switch (cubit.state) {
         final SubjectDetailLoaded s => s,
@@ -122,19 +121,21 @@ class SubjectDetailView extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Subject'),
+      appBar: BaseetAppBar.inner(
+        title: 'Subject',
         actions: [
           if (loaded != null) ...[
-            IconButton(
+            AppBarIconButton(
               tooltip: 'Edit subject',
-              icon: const Icon(Icons.edit_outlined),
+              icon: Icons.edit_outlined,
+              filled: false,
               onPressed: () =>
                   _editSubject(context, loaded.overview.subject.id),
             ),
-            IconButton(
+            AppBarIconButton(
               tooltip: 'Delete subject',
-              icon: Icon(Icons.delete_outline_rounded, color: p.error),
+              icon: Icons.delete_outline_rounded,
+              filled: false,
               onPressed: () => _confirmDeleteSubject(context, loaded),
             ),
           ],
@@ -209,7 +210,6 @@ class _LoadedBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final topics = state.topics;
 
     return RefreshIndicator(
@@ -237,9 +237,7 @@ class _LoadedBody extends StatelessWidget {
               child: Text(
                 'No topics yet. Add the chapters or lessons you need to '
                 'study, then generate a plan.',
-                style: context.text.bodyMedium?.copyWith(
-                  color: p.textSecondary,
-                ),
+                style: context.text.bodyMedium?.copyWith(),
               ),
             )
           else

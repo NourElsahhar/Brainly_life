@@ -85,13 +85,7 @@ class SessionDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-      ),
+      appBar: const BaseetAppBar.inner(title: 'Study session'),
       body: BlocConsumer<SessionDetailCubit, SessionDetailState>(
         listenWhen: (previous, current) =>
             current.actionFailure != null ||

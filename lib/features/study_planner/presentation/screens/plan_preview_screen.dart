@@ -112,17 +112,11 @@ class PlanPreviewView extends StatelessWidget {
             if (!didPop && !saving) _leave(context);
           },
           child: Scaffold(
-            appBar: AppBar(
-              leading: IconButton(
-                tooltip: 'Back',
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: saving ? null : () => _leave(context),
-              ),
-              title: Text(
-                context.read<PlanPreviewCubit>().isAdjustment
-                    ? 'Your adjusted plan'
-                    : 'Your plan',
-              ),
+            // The back arrow asks first too: it goes through PopScope.
+            appBar: BaseetAppBar.inner(
+              title: context.read<PlanPreviewCubit>().isAdjustment
+                  ? 'Your adjusted plan'
+                  : 'Your plan',
             ),
             body: Column(
               children: [
