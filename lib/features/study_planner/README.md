@@ -13,7 +13,7 @@ with "Try again".
 | Part | State |
 | --- | --- |
 | Models (`Subject`, `Topic`, `StudyPlan`, `StudySession`, `PlanConstraints`) | Done (Freezed, approved by the team) |
-| `StudyRepository`, `MockStudyRepository` | Done, in memory only |
+| `StudyRepository`: `MockStudyRepository` (USE_MOCKS=true, tests) and `FirestoreStudyRepository` + `StudyRemoteDataSource` (the app) | Done |
 | `StudySessionCompletionPort`, `StudySummaryProvider` | Done and registered in DI. Focus minutes also update the topic and finish the session at its planned minutes |
 | `PlanValidator`, `PlanAdjuster` | Done, AI-only (`RuleBasedPlanner` removed) |
 | AI contract + prompt module `functions/src/ai/features/studyPlan.ts` | Done, 49 tests |
@@ -22,7 +22,8 @@ with "Try again".
 | Plan wizard, AI generation (Firebase AI Logic) | Done |
 | Plan preview (edit, remove, save) | Done |
 | Weekly plan (Plan tab) and Session detail (focus, finish, reschedule, skip, notes) | Done |
-| Adjust plan (missed sessions, new hours, "available from"; AI `adjust` mode, saved in one write) | Done | Firestore data source, rules, indexes | Not started |
+| Adjust plan (missed sessions, new hours, "available from"; AI `adjust` mode, saved in one write) | Done |
+| Firestore security rules (`firestore.rules`) and indexes | Done, 60 rules tests | 
 
 Timezone: every day calculation uses the signed-in user's
 `settings.timezone` (`studyPlannerTimezone` in `study_planner_injection.dart`).
