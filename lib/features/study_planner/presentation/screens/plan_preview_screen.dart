@@ -118,7 +118,11 @@ class PlanPreviewView extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back_rounded),
                 onPressed: saving ? null : () => _leave(context),
               ),
-              title: const Text('Your plan'),
+              title: Text(
+                context.read<PlanPreviewCubit>().isAdjustment
+                    ? 'Your adjusted plan'
+                    : 'Your plan',
+              ),
             ),
             body: Column(
               children: [
