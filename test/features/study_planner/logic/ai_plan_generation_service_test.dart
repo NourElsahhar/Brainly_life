@@ -11,6 +11,9 @@ import 'package:brainly_life/features/study_planner/data/repositories/mock_study
 import 'package:brainly_life/features/study_planner/logic/ai_plan_generation_service.dart';
 import 'package:brainly_life/features/study_planner/logic/study_plan_payload.dart';
 import 'package:clock/clock.dart';
+import 'package:brainly_life/features/study_planner/data/models/study_plan_model.dart';
+import 'package:brainly_life/features/study_planner/data/models/study_session_model.dart';
+import 'package:brainly_life/features/study_planner/logic/plan_adjuster.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Friday 2026-11-20, 10:00 UTC = 12:00 in Cairo.
@@ -210,5 +213,71 @@ void main() {
         .generate(request);
 
     expect((await repository.getActivePlan()).dataOrNull, isNull);
+  });
+
+  group('adjust', () {
+    late StudyPlan basePlan;
+    late StudySession running;
+    late StudyPlanRequest adjustRequest;
+
+    setUp(() {
+      basePlan = StudyPlan(
+        id: 'plan-1',
+        title: 'Study plan',
+        startDate: DateTime.utc(2026, 11, 15, 22),
+        endDate: DateTime.utc(2026, 11, 22, 22),
+        generatedBy: PlanGenerator.ai,
+        promptVersion: 1,
+        constraints: request.constraints,
+      );
+      // 12:00-12:45 Cairo today, kept.
+      running = StudySession(
+        id: 'running',
+        planId: 'plan-1',
+        subjectId: physics.id,
+        topicId: waves.id,
+        dateKey: '2026-11-20',
+        startAt: DateTime.utc(2026, 11, 20, 10),
+        plannedMinutes: 45,
+      );
+      adjustRequest = StudyPlanPayloadBuilder(clock: _clock, timezone: _cairo)
+          .buildAdjust(
+            plan: basePlan,
+            adjustment: PlanAdjustment(
+              missedSessions: const [],
+              removedSessionIds: const [],
+              bookedSessions: [running],
+              remainingMinutesByTopic: {waves.id: 75},
+              completionRatio: 0.5,
+            ),
+            subjects: [physics],
+            topics: [waves],
+            constraints: request.constraints,
+          );
+    });
+
+    test('the new sessions belong to the adjusted plan', () async {
+      final result = await service(
+        answering(answer([session('2026-11-21', '16:00')])),
+      ).generate(adjustRequest);
+
+      final generated = result.dataOrNull!;
+      expect(generated.plan.id, 'plan-1');
+      expect(generated.plan.startDate, basePlan.startDate);
+      expect(generated.plan.endDate, DateTime.utc(2026, 11, 24, 22));
+      expect(generated.sessions.single.planId, 'plan-1');
+      expect(generated.request.isAdjustment, isTrue);
+    });
+
+    test('a session over a kept one is rejected', () async {
+      final result = await service(
+        answering(answer([session('2026-11-20', '12:30')])),
+      ).generate(adjustRequest);
+
+      expect(
+        (result.failureOrNull! as AiGatewayFailure).kind,
+        AiErrorCode.invalidResponse,
+      );
+    });
   });
 }
