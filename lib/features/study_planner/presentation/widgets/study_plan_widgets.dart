@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
@@ -8,18 +9,18 @@ import 'package:intl/intl.dart';
 
 /// "Planned", "Done", ...
 String sessionStatusLabel(SessionStatus status) => switch (status) {
-  SessionStatus.planned => 'Planned',
-  SessionStatus.done => 'Done',
-  SessionStatus.skipped => 'Skipped',
-  SessionStatus.missed => 'Missed',
+  SessionStatus.planned => AppStrings.studySessionPlanned,
+  SessionStatus.done => AppStrings.studySessionDone,
+  SessionStatus.skipped => AppStrings.studySessionSkipped,
+  SessionStatus.missed => AppStrings.studySessionMissed,
 };
 
 /// "45 min", or "25 of 45 min" while the focus timer has recorded part of
 /// an open session.
 String sessionMinutesLabel(StudySession session) =>
     session.actualMinutes > 0 && session.status != SessionStatus.done
-    ? '${session.actualMinutes} of ${session.plannedMinutes} min'
-    : '${session.plannedMinutes} min';
+    ? AppStrings.studyMinutesOf(session.actualMinutes, session.plannedMinutes)
+    : AppStrings.studyMinutes(session.plannedMinutes);
 
 /// "14 – 20 Nov", or "28 Nov – 4 Dec" across two months.
 String formatWeekRange(String firstDateKey, String lastDateKey) {
@@ -61,7 +62,7 @@ class WeekStrip extends StatelessWidget {
         Row(
           children: [
             IconButton(
-              tooltip: 'Previous week',
+              tooltip: AppStrings.studyPreviousWeek,
               icon: const Icon(Icons.chevron_left_rounded),
               onPressed: onPrevious,
             ),
@@ -75,7 +76,7 @@ class WeekStrip extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Next week',
+              tooltip: AppStrings.studyNextWeek,
               icon: const Icon(Icons.chevron_right_rounded),
               onPressed: onNext,
             ),
@@ -255,7 +256,7 @@ class PlanSessionCard extends StatelessWidget {
                 SessionStatusPill(status: status),
                 if (onStartFocus != null)
                   IconButton(
-                    tooltip: 'Start focus session',
+                    tooltip: AppStrings.studyStartFocus,
                     icon: Icon(Icons.play_arrow_rounded, color: p.primary),
                     onPressed: onStartFocus,
                   ),
@@ -396,13 +397,13 @@ class _RescheduleSheetState extends State<_RescheduleSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Reschedule', style: context.text.titleLarge),
+            Text(AppStrings.studyReschedule, style: context.text.titleLarge),
             Text(
               widget.title,
               style: context.text.bodyMedium?.copyWith(color: p.textSecondary),
             ),
             const SizedBox(height: AppSpacing.s4),
-            Text('Day', style: context.text.titleSmall),
+            Text(AppStrings.studyDayLabel, style: context.text.titleSmall),
             const SizedBox(height: AppSpacing.s2),
             SizedBox(
               height: 40,
@@ -427,7 +428,7 @@ class _RescheduleSheetState extends State<_RescheduleSheet> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.schedule_rounded, color: p.primary),
-              title: const Text('Start time'),
+              title: const Text(AppStrings.studyStartTime),
               trailing: Text(
                 DateFormat('h:mm a')
                     .format(DateTime(2000, 1, 1, 0, _startMinute)),
@@ -437,7 +438,7 @@ class _RescheduleSheetState extends State<_RescheduleSheet> {
             ),
             const SizedBox(height: AppSpacing.s4),
             AppButton(
-              label: 'Move session',
+              label: AppStrings.studyMoveSession,
               onPressed: () =>
                   Navigator.of(context)
                       .pop((dateKey: _dateKey, startMinute: _startMinute)),
@@ -497,7 +498,7 @@ class _NotesSheetState extends State<_NotesSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Notes', style: context.text.titleLarge),
+              Text(AppStrings.studyNotes, style: context.text.titleLarge),
               const SizedBox(height: AppSpacing.s4),
               TextField(
                 controller: _controller,
@@ -507,12 +508,12 @@ class _NotesSheetState extends State<_NotesSheet> {
                 maxLength: StudySession.maxNotesLength,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
-                  hintText: 'What will you cover? What should you remember?',
+                  hintText: AppStrings.studyNotesHint,
                 ),
               ),
               const SizedBox(height: AppSpacing.s4),
               AppButton(
-                label: 'Save notes',
+                label: AppStrings.studySaveNotes,
                 onPressed: () => Navigator.of(context).pop(_controller.text),
               ),
             ],

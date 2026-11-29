@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/errors/failure.dart';
 import 'package:brainly_life/core/errors/result.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
@@ -144,11 +145,11 @@ class SessionActions {
     final text = notes.trim();
     if (text.length > StudySession.maxNotesLength) {
       return Future.value(
-        const ActionFailed(
+        ActionFailed(
           ValidationFailure(
-            userMessage:
-                'Notes can be at most ${StudySession.maxNotesLength} '
-                'characters.',
+            userMessage: AppStrings.studyNotesTooLong(
+              StudySession.maxNotesLength,
+            ),
           ),
         ),
       );

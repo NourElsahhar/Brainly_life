@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/routes/app_routes.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
@@ -40,8 +41,9 @@ class SessionDetailView extends StatelessWidget {
     } else if (state.rescheduleProblems.isNotEmpty) {
       AppSnackBar.error(
         context,
-        "Can't move it there: "
-        '${planProblemLabel(state.rescheduleProblems.first).toLowerCase()}.',
+        AppStrings.studyCannotMove(
+          planProblemLabel(state.rescheduleProblems.first),
+        ),
       );
     }
   }
@@ -73,9 +75,9 @@ class SessionDetailView extends StatelessWidget {
   Future<void> _skip(BuildContext context) async {
     final ok = await ConfirmDialog.show(
       context,
-      title: 'Skip this session?',
-      message: 'You can still move it to another time later.',
-      confirmLabel: 'Skip',
+      title: AppStrings.studySkipConfirmTitle,
+      message: AppStrings.studySkipConfirmMessage,
+      confirmLabel: AppStrings.studySkip,
     );
     if (ok && context.mounted) {
       await context.read<SessionDetailCubit>().skip();
@@ -85,7 +87,7 @@ class SessionDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const BaseetAppBar.inner(title: 'Study session'),
+      appBar: const BaseetAppBar.inner(title: AppStrings.studySessionTitle),
       body: BlocConsumer<SessionDetailCubit, SessionDetailState>(
         listenWhen: (previous, current) =>
             current.actionFailure != null ||
@@ -99,9 +101,9 @@ class SessionDetailView extends StatelessWidget {
           ),
           SessionDetailStatus.notFound => EmptyView(
             icon: Icons.event_busy_rounded,
-            title: 'Session not found',
-            message: 'This session was removed from your plan.',
-            actionLabel: 'Back to my plan',
+            title: AppStrings.studySessionNotFound,
+            message: AppStrings.studySessionRemoved,
+            actionLabel: AppStrings.studyBackToPlan,
             onAction: () => Navigator.of(context).maybePop(),
           ),
           SessionDetailStatus.loaded => _Details(
@@ -162,14 +164,14 @@ class _Details extends StatelessWidget {
               border: Border.all(color: color, width: 1.5),
             ),
             child: Text(
-              state.subject?.name ?? 'Subject',
+              state.subject?.name ?? AppStrings.studyUnknownSubject,
               style: context.text.titleSmall?.copyWith(color: color),
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.s3),
         Text(
-          state.topic?.title ?? 'Topic',
+          state.topic?.title ?? AppStrings.studyUnknownTopic,
           style: context.text.headlineMedium?.copyWith(
             fontWeight: FontWeight.w700,
           ),
@@ -180,7 +182,9 @@ class _Details extends StatelessWidget {
             children: [
               _InfoRow(
                 icon: Icons.calendar_month_rounded,
-                text: session.dateKey == state.todayKey ? 'Today · $day' : day,
+                text: session.dateKey == state.todayKey
+                    ? AppStrings.studyToday(day)
+                    : day,
                 trailing: SessionStatusPill(status: session.status),
               ),
               const Divider(height: AppSpacing.s6),
@@ -193,13 +197,15 @@ class _Details extends StatelessWidget {
               const Divider(height: AppSpacing.s6),
               _InfoRow(
                 icon: Icons.hourglass_bottom_rounded,
-                text: 'Planned: ${session.plannedMinutes} min',
+                text: AppStrings.studyPlannedMinutes(session.plannedMinutes),
               ),
               if (session.actualMinutes > 0) ...[
                 const Divider(height: AppSpacing.s6),
                 _InfoRow(
                   icon: Icons.timer_outlined,
-                  text: 'Studied: ${formatStudyMinutes(session.actualMinutes)}',
+                  text: AppStrings.studyStudied(
+                    formatStudyMinutes(session.actualMinutes),
+                  ),
                 ),
               ],
             ],
@@ -213,7 +219,7 @@ class _Details extends StatelessWidget {
         const SizedBox(height: AppSpacing.s6),
         if (open) ...[
           AppButton(
-            label: 'Start focus session',
+            label: AppStrings.studyStartFocus,
             icon: Icons.timer_outlined,
             type: AppButtonType.teal,
             onPressed: enabled
@@ -229,7 +235,7 @@ class _Details extends StatelessWidget {
             children: [
               Expanded(
                 child: AppButton(
-                  label: 'Finish',
+                  label: AppStrings.studyFinish,
                   icon: Icons.check_circle_outline_rounded,
                   type: AppButtonType.secondary,
                   isLoading: state.busy,
@@ -239,7 +245,7 @@ class _Details extends StatelessWidget {
               const SizedBox(width: AppSpacing.s3),
               Expanded(
                 child: AppButton(
-                  label: 'Reschedule',
+                  label: AppStrings.studyReschedule,
                   icon: Icons.event_repeat_rounded,
                   type: AppButtonType.secondary,
                   onPressed: canMove && enabled
@@ -252,9 +258,10 @@ class _Details extends StatelessWidget {
         if (open && !canFinish) ...[
           const SizedBox(height: AppSpacing.s3),
           Text(
-            'Finish opens after '
-            '${SessionCompletion.minutesToFinish(session)} min of focus. '
-            'The session is done by itself at ${session.plannedMinutes} min.',
+            AppStrings.studyFinishHint(
+              SessionCompletion.minutesToFinish(session),
+              session.plannedMinutes,
+            ),
             textAlign: TextAlign.center,
             style: context.text.bodySmall?.copyWith(color: p.textSecondary),
           ),
@@ -264,7 +271,7 @@ class _Details extends StatelessWidget {
           Center(
             child: TextButton(
               onPressed: enabled ? onSkip : null,
-              child: const Text('Skip session'),
+              child: const Text(AppStrings.studySkipSession),
             ),
           ),
         ],
@@ -289,16 +296,21 @@ class _NotesCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Notes', style: context.text.titleMedium)),
+              Expanded(
+                child: Text(
+                  AppStrings.studyNotes,
+                  style: context.text.titleMedium,
+                ),
+              ),
               IconButton(
-                tooltip: 'Edit notes',
+                tooltip: AppStrings.studyEditNotes,
                 icon: Icon(Icons.edit_rounded, color: p.primary),
                 onPressed: onEdit,
               ),
             ],
           ),
           Text(
-            notes.isEmpty ? 'Add what to cover or remember.' : notes,
+            notes.isEmpty ? AppStrings.studyNotesEmpty : notes,
             style: context.text.bodyLarge?.copyWith(
               color: notes.isEmpty ? p.textSecondary : null,
             ),
@@ -331,4 +343,5 @@ class _InfoRow extends StatelessWidget {
 
 /// "Physics · Waves".
 String _titleOf(SessionDetailState state) =>
-    '${state.subject?.name ?? 'Subject'} · ${state.topic?.title ?? 'Topic'}';
+    '${state.subject?.name ?? AppStrings.studyUnknownSubject} · '
+    '${state.topic?.title ?? AppStrings.studyUnknownTopic}';
