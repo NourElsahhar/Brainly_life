@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
 import 'package:brainly_life/features/study_planner/data/models/study_enums.dart';
@@ -58,7 +59,9 @@ class TopicFormView extends StatelessWidget {
   Widget build(BuildContext context) {
     final isEdit = topicId != null;
     return Scaffold(
-      appBar: BaseetAppBar.inner(title: isEdit ? 'Edit topic' : 'New topic'),
+      appBar: BaseetAppBar.inner(
+        title: isEdit ? AppStrings.studyEditTopic : AppStrings.studyNewTopic,
+      ),
       body: BlocConsumer<TopicFormCubit, TopicFormState>(
         listenWhen: (previous, current) =>
             previous.status != current.status ||
@@ -68,9 +71,9 @@ class TopicFormView extends StatelessWidget {
           TopicFormStatus.loading => const LoadingView(),
           TopicFormStatus.notFound => EmptyView(
             icon: Icons.search_off_rounded,
-            title: 'Topic not found',
-            message: 'It may have been deleted.',
-            actionLabel: 'Back',
+            title: AppStrings.studyTopicNotFound,
+            message: AppStrings.studyMaybeDeleted,
+            actionLabel: AppStrings.studyBack,
             onAction: () => context.pop(),
           ),
           TopicFormStatus.loadFailed => ErrorView(
@@ -117,9 +120,9 @@ class _TopicFormFieldsState extends State<_TopicFormFields> {
     final cubit = context.read<TopicFormCubit>();
     final ok = await ConfirmDialog.show(
       context,
-      title: 'Delete "${widget.state.title.trim()}"?',
-      message: 'Its planned sessions will be deleted too.',
-      confirmLabel: 'Delete',
+      title: AppStrings.studyDeleteTopicTitle(widget.state.title.trim()),
+      message: AppStrings.studyDeleteTopicMessage,
+      confirmLabel: AppStrings.studyDelete,
       isDestructive: true,
     );
     if (ok) await cubit.delete();
@@ -136,8 +139,8 @@ class _TopicFormFieldsState extends State<_TopicFormFields> {
       padding: const EdgeInsets.all(AppSpacing.screenMargin),
       children: [
         AppTextField(
-          label: 'Topic title',
-          hint: 'e.g. Newton\'s laws',
+          label: AppStrings.studyTopicTitleLabel,
+          hint: AppStrings.studyTopicTitleHint,
           controller: _title,
           maxLength: TopicFormCubit.maxTitleLength,
           errorText: state.titleError,
@@ -146,8 +149,8 @@ class _TopicFormFieldsState extends State<_TopicFormFields> {
         ),
         const SizedBox(height: AppSpacing.s5),
         _FieldLabel(
-          label: 'Difficulty',
-          helper: '1 = easy, 5 = hard',
+          label: AppStrings.studyDifficultyLabel,
+          helper: AppStrings.studyDifficultyHelper,
           errorText: state.difficultyError,
         ),
         const SizedBox(height: AppSpacing.s2),
@@ -162,7 +165,10 @@ class _TopicFormFieldsState extends State<_TopicFormFields> {
             )
               ChoiceChip(
                 label: Text('$level'),
-                tooltip: 'Difficulty $level of ${TopicFormCubit.maxDifficulty}',
+                tooltip: AppStrings.studyDifficultyOf(
+                  level,
+                  TopicFormCubit.maxDifficulty,
+                ),
                 selected: state.difficulty == level,
                 onSelected: (_) => cubit.difficultyChanged(level),
               ),
@@ -170,8 +176,8 @@ class _TopicFormFieldsState extends State<_TopicFormFields> {
         ),
         const SizedBox(height: AppSpacing.s5),
         AppTextField(
-          label: 'Estimated hours',
-          hint: 'e.g. 1.5',
+          label: AppStrings.studyEstimatedHoursLabel,
+          hint: AppStrings.studyEstimatedHoursHint,
           controller: _hours,
           errorText: state.hoursError,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -180,11 +186,11 @@ class _TopicFormFieldsState extends State<_TopicFormFields> {
         ),
         const SizedBox(height: AppSpacing.s1),
         Text(
-          'Between 0.5 and 200 hours.',
+          AppStrings.studyHoursRange,
           style: context.text.bodySmall?.copyWith(color: p.textSecondary),
         ),
         const SizedBox(height: AppSpacing.s5),
-        const _FieldLabel(label: 'Status'),
+        const _FieldLabel(label: AppStrings.studyStatusLabel),
         const SizedBox(height: AppSpacing.s2),
         Wrap(
           spacing: AppSpacing.s2,
@@ -200,14 +206,16 @@ class _TopicFormFieldsState extends State<_TopicFormFields> {
         ),
         const SizedBox(height: AppSpacing.s8),
         AppButton(
-          label: state.isEdit ? 'Save changes' : 'Save topic',
+          label: state.isEdit
+              ? AppStrings.studySaveChanges
+              : AppStrings.studySaveTopic,
           isLoading: state.status == TopicFormStatus.saving,
           onPressed: isBusy ? null : cubit.save,
         ),
         if (state.isEdit) ...[
           const SizedBox(height: AppSpacing.s3),
           AppButton(
-            label: 'Delete topic',
+            label: AppStrings.studyDeleteTopic,
             type: AppButtonType.destructive,
             onPressed: isBusy ? null : () => _confirmDelete(context),
           ),

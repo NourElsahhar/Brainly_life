@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/errors/failure.dart';
 import 'package:brainly_life/core/errors/result.dart';
 import 'package:brainly_life/features/study_planner/data/models/study_enums.dart';
@@ -130,22 +131,22 @@ class TopicFormCubit extends Cubit<TopicFormState> {
 
   String? get _titleError {
     final title = _title.trim();
-    if (title.isEmpty) return 'Enter a topic title';
+    if (title.isEmpty) return AppStrings.studyTopicTitleRequired;
     if (title.length > maxTitleLength) {
-      return 'Use $maxTitleLength characters or fewer';
+      return AppStrings.studyNameTooLong(maxTitleLength);
     }
     return null;
   }
 
   String? get _difficultyError =>
-      _difficulty == null ? 'Pick a difficulty' : null;
+      _difficulty == null ? AppStrings.studyDifficultyRequired : null;
 
   String? get _hoursError {
-    if (_hoursText.trim().isEmpty) return 'Enter the estimated hours';
+    if (_hoursText.trim().isEmpty) return AppStrings.studyHoursRequired;
     final hours = _hours;
-    if (hours == null || !hours.isFinite) return 'Enter a number, e.g. 1.5';
+    if (hours == null || !hours.isFinite) return AppStrings.studyHoursNotNumber;
     if (hours < minHours || hours > maxHours) {
-      return 'Use between 0.5 and 200 hours';
+      return AppStrings.studyHoursOutOfRange;
     }
     return null;
   }
