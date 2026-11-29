@@ -10,12 +10,6 @@ import 'package:brainly_life/features/study_planner/logic/session_detail_state.d
 import 'package:clock/clock.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The Session detail screen (Master Document B.2): subject, topic, times,
-/// focus progress, and Start focus / Finish / Reschedule / Skip.
-///
-/// The session comes from a live stream (`watchSession`), so minutes added
-/// by the Focus timer show up when the user comes back, and a reschedule
-/// shows its new time by itself.
 class SessionDetailCubit extends Cubit<SessionDetailState> {
   SessionDetailCubit(
     this._repository, {
@@ -38,8 +32,6 @@ class SessionDetailCubit extends Cubit<SessionDetailState> {
   Map<String, Subject> _subjects = const {};
   Map<String, Topic> _topics = const {};
 
-  /// Loads the subjects, topics and active plan, then watches the session.
-  /// Also used by "Try again".
   Future<void> load(String sessionId) async {
     _sessionId = sessionId;
     await _subscription?.cancel();
@@ -76,7 +68,6 @@ class SessionDetailCubit extends Cubit<SessionDetailState> {
               session: data,
               subject: _subjects[data.subjectId],
               topic: _topics[data.topicId],
-              // Only sessions of the active plan can move.
               plan: plan?.id == data.planId ? plan : null,
               todayKey: _actions.todayKey,
               busy: state.busy,
@@ -102,18 +93,19 @@ class SessionDetailCubit extends Cubit<SessionDetailState> {
     if (id != null) await load(id);
   }
 
-  /// The days the session can move to (empty when it cannot move).
   List<String> get rescheduleDays {
     final plan = state.plan;
     return plan == null ? const [] : _actions.rescheduleDays(plan);
   }
 
-  /// The local start minute of [session] (0 = midnight).
   int startMinuteOf(StudySession session) => _actions.startMinuteOf(session);
 
   Future<void> finish() => _run(_actions.finish);
 
   Future<void> skip() => _run(_actions.skip);
+
+  Future<void> saveNotes(String notes) =>
+      _run((session) => _actions.saveNotes(session, notes));
 
   Future<void> reschedule({
     required String dateKey,
@@ -136,7 +128,6 @@ class SessionDetailCubit extends Cubit<SessionDetailState> {
     final outcome = await action(session);
     if (isClosed) return;
 
-    // A saved change comes back through the session stream.
     emit(switch (outcome) {
       ActionRefused(:final problems) => state.copyWith(
         busy: false,

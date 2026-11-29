@@ -14,13 +14,15 @@ with "Try again".
 | --- | --- |
 | Models (`Subject`, `Topic`, `StudyPlan`, `StudySession`, `PlanConstraints`) | Done (Freezed, approved by the team) |
 | `StudyRepository`, `MockStudyRepository` | Done, in memory only |
-| `StudySessionCompletionPort`, `StudySummaryProvider` | Done and registered in DI |
+| `StudySessionCompletionPort`, `StudySummaryProvider` | Done and registered in DI. Focus minutes also update the topic and finish the session at its planned minutes |
 | `PlanValidator`, `PlanAdjuster` | Done, AI-only (`RuleBasedPlanner` removed) |
 | AI contract + prompt module `functions/src/ai/features/studyPlan.ts` | Done, 49 tests |
 | Payload builder, AI response parser, `PlanGenerationService` contract | Done |
 | Subjects and topics: Cubits and screens | Done |
-| Plan wizard: `PlanWizardCubit` | Done; screens and AI service next |
-| Preview, weekly plan, session detail, adjust plan | Not started |
+| Plan wizard, AI generation (Firebase AI Logic) | Done |
+| Plan preview (edit, remove, save) | Done |
+| Weekly plan (Plan tab) and Session detail (focus, finish, reschedule, skip, notes) | Done |
+| Adjust plan | Not started |
 | Firestore data source, rules, indexes | Not started |
 
 Timezone: every day calculation uses the signed-in user's
@@ -48,7 +50,7 @@ written with `FieldValue.serverTimestamp()`. Exact moments are UTC
 | `subjects` | `name`, `colorValue`, `examDate`, `priority` |
 | `topics` | `subjectId`, `title`, `difficulty` (1-5), `estimatedMinutes`, `completedMinutes`, `status` (`notStarted`, `inProgress`, `done`) |
 | `studyPlans` | `title`, `startDate`, `endDate`, `promptVersion`, `status` (`active`, `archived`), `constraints` |
-| `studySessions` | `planId`, `subjectId`, `topicId`, `date` (dateKey), `startAt`, `plannedMinutes` (10-180), `actualMinutes`, `status` (`planned`, `done`, `skipped`, `missed`) |
+| `studySessions` | `planId`, `subjectId`, `topicId`, `date` (dateKey), `startAt`, `plannedMinutes` (10-180), `actualMinutes`, `status` (`planned`, `done`, `skipped`, `missed`), `notes` (optional, max 500 chars, never sent to the AI) |
 
 Saving a whole plan uses batched writes, at most 500 operations per batch.
 
@@ -168,7 +170,8 @@ Fixtures (normal, minimal, hostile, adjust) are in
 ## Open decisions (need team approval)
 
 1. ~~Freezed models vs. hand-written Equatable models~~ Approved: Freezed.
-2. `notes` on `studySessions` (shown on Session detail, missing in D.3).
+2. ~~`notes` on `studySessions`~~ Approved: optional string, max 500
+   characters. Additive; only the Study Planner reads and writes it.
 3. Subject priority stored as `1, 2, 3` = low, medium, high.
 4. Gateway error code for a payload that fails `payloadSchema` (C.3 has none).
 5. A `DateKeyUtils` helper from M1 that turns a local `dateKey` + `HH:mm`

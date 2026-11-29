@@ -448,3 +448,77 @@ class _RescheduleSheetState extends State<_RescheduleSheet> {
     );
   }
 }
+
+/// Edits the notes of a session. Returns the new text, or null when the
+/// sheet is closed without "Save".
+Future<String?> showNotesSheet(BuildContext context, {required String notes}) {
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _NotesSheet(notes: notes),
+  );
+}
+
+class _NotesSheet extends StatefulWidget {
+  const _NotesSheet({required this.notes});
+
+  final String notes;
+
+  @override
+  State<_NotesSheet> createState() => _NotesSheetState();
+}
+
+class _NotesSheetState extends State<_NotesSheet> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.notes,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      // Keeps the field above the keyboard.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenMargin,
+            0,
+            AppSpacing.screenMargin,
+            AppSpacing.s4,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Notes', style: context.text.titleLarge),
+              const SizedBox(height: AppSpacing.s4),
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: StudySession.maxNotesLength,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  hintText: 'What will you cover? What should you remember?',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s4),
+              AppButton(
+                label: 'Save notes',
+                onPressed: () => Navigator.of(context).pop(_controller.text),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

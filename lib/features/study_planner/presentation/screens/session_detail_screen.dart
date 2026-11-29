@@ -64,6 +64,12 @@ class SessionDetailView extends StatelessWidget {
     );
   }
 
+  Future<void> _editNotes(BuildContext context, StudySession session) async {
+    final notes = await showNotesSheet(context, notes: session.notes);
+    if (notes == null || !context.mounted) return;
+    await context.read<SessionDetailCubit>().saveNotes(notes);
+  }
+
   Future<void> _skip(BuildContext context) async {
     final ok = await ConfirmDialog.show(
       context,
@@ -107,6 +113,7 @@ class SessionDetailView extends StatelessWidget {
           SessionDetailStatus.loaded => _Details(
             state: state,
             onReschedule: (session) => _reschedule(context, session),
+            onEditNotes: (session) => _editNotes(context, session),
             onSkip: () => _skip(context),
           ),
         },
@@ -119,11 +126,13 @@ class _Details extends StatelessWidget {
   const _Details({
     required this.state,
     required this.onReschedule,
+    required this.onEditNotes,
     required this.onSkip,
   });
 
   final SessionDetailState state;
   final ValueChanged<StudySession> onReschedule;
+  final ValueChanged<StudySession> onEditNotes;
   final VoidCallback onSkip;
 
   @override
@@ -202,6 +211,11 @@ class _Details extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: AppSpacing.s4),
+        _NotesCard(
+          notes: session.notes,
+          onEdit: enabled ? () => onEditNotes(session) : null,
+        ),
         const SizedBox(height: AppSpacing.s6),
         if (open) ...[
           AppButton(
@@ -261,6 +275,42 @@ class _Details extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// "Notes" with an edit button (design 17).
+class _NotesCard extends StatelessWidget {
+  const _NotesCard({required this.notes, required this.onEdit});
+
+  final String notes;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('Notes', style: context.text.titleMedium)),
+              IconButton(
+                tooltip: 'Edit notes',
+                icon: Icon(Icons.edit_rounded, color: p.primary),
+                onPressed: onEdit,
+              ),
+            ],
+          ),
+          Text(
+            notes.isEmpty ? 'Add what to cover or remember.' : notes,
+            style: context.text.bodyLarge?.copyWith(
+              color: notes.isEmpty ? p.textSecondary : null,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
