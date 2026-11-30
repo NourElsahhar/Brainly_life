@@ -358,6 +358,66 @@ class AppStrings {
   static const String studyMinutesMustBePositive =
       'Minutes must be greater than zero.';
 
+  // Plan preview
+  static const String studyYourPlan = 'Your plan';
+  static const String studyYourAdjustedPlan = 'Your adjusted plan';
+  static const String studyLeaveTitle = 'Leave without saving?';
+  static const String studyLeaveMessage =
+      "This plan is not saved yet. Making a new one uses another of today's "
+      'AI plans.';
+  static const String studyLeave = 'Leave';
+  static const String studyStay = 'Stay';
+  static const String studyRegenerateMessage =
+      'The AI makes a new plan with the same choices. Your changes to this '
+      'one are lost.';
+  static const String studyKeep = 'Keep';
+  static const String studyNoSessionsLeftTitle = 'No sessions left';
+  static const String studyNoSessionsLeftMessage =
+      'Regenerate to get a new plan, or go back to change your choices.';
+  static String studySessionCount(int count) =>
+      '$count ${count == 1 ? 'session' : 'sessions'}';
+  static const String studyFixToSave =
+      'Fix the marked sessions to save the plan.';
+  static const String studyRegenerate = 'Regenerate';
+  static const String studySavePlan = 'Save plan';
+  static const String studyEditSession = 'Edit session';
+  static const String studyRemoveSession = 'Remove session';
+  static const String studyLength = 'Length';
+  static const String studyDone = 'Done';
+
+  // Plan problems (PlanValidator)
+  static const String studyProblemInPast = 'This time has already passed';
+  static const String studyProblemOverlap = 'Overlaps another session';
+  static const String studyProblemDailyLimit =
+      'More than your hours for this day';
+  static const String studyProblemDuration =
+      'A session must be 10 to 180 minutes';
+  static const String studyProblemMaxSession =
+      'Longer than your session length';
+  static const String studyProblemExamDay = 'On or after the exam day';
+  static const String studyProblemDayOff = 'This is one of your days off';
+  static const String studyProblemOutsidePlan = 'Outside the plan dates';
+  static const String studyProblemUnknown = 'Unknown subject or topic';
+
+  // Adjust plan
+  static const String studyAdjustTitle = 'Adjust your plan';
+  static const String studyPlanUpdated = 'Plan updated';
+  static const String studyAdjustNoPlanMessage =
+      'Make a plan first, then you can adjust it.';
+  static const String studyNothingToAdjustTitle = 'Nothing left to adjust';
+  static const String studyNothingToAdjustMessage =
+      'Every topic in this plan is done, or its exams are over.';
+  static const String studySpreadMissed =
+      'Spread missed sessions over the next days';
+  static const String studyChangeHours = 'Change my available hours';
+  static String studyAvailableFrom(String day) => 'Available from: $day';
+  static const String studyUpdateRemaining = 'Update remaining sessions';
+  static const String studyCancel = 'Cancel';
+  static String studyMissedSessions(int count) =>
+      'You missed $count ${count == 1 ? 'session' : 'sessions'}.';
+  static const String studyOnTrack = "You're on track.";
+  static String studyStudyLeft(String duration) => '$duration of study left.';
+
   // ===== Habits (M4) =====
   static const String habitsTitle = 'Habits';
   static const String habitsEmptyTitle = 'Start your first habit';
