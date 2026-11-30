@@ -1,15 +1,14 @@
 import 'dart:async';
-
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:clock/clock.dart';
-
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/result.dart';
+import '../../logic/session_completion.dart';
 import '../models/study_enums.dart';
 import '../models/study_plan_model.dart';
 import '../models/study_session_model.dart';
 import '../models/subject_model.dart';
 import '../models/topic_model.dart';
-import '../../logic/session_completion.dart';
 import 'study_repository.dart';
 import 'study_sample_data.dart';
 import 'study_session_completion_port.dart';
@@ -191,9 +190,7 @@ class MockStudyRepository
   ) async {
     if (sessions.any((session) => session.planId != plan.id)) {
       return const Result.failure(
-        ValidationFailure(
-          userMessage: 'Every session must belong to the plan being saved.',
-        ),
+        ValidationFailure(userMessage: AppStrings.studySessionsWrongPlan),
       );
     }
 
@@ -223,7 +220,7 @@ class MockStudyRepository
     if (newSessions.any((session) => session.planId != plan.id)) {
       return const Result.failure(
         ValidationFailure(
-          userMessage: 'Every session must belong to the plan being adjusted.',
+          userMessage: AppStrings.studySessionsWrongAdjustedPlan,
         ),
       );
     }
@@ -376,7 +373,7 @@ class MockStudyRepository
     }
     if (minutes <= 0) {
       return const Result.failure(
-        ValidationFailure(userMessage: 'Minutes must be greater than zero.'),
+        ValidationFailure(userMessage: AppStrings.studyMinutesMustBePositive),
       );
     }
     final now = _now();

@@ -1,15 +1,16 @@
 import 'package:brainly_life/core/ai/ai_failures.dart';
 import 'package:brainly_life/core/ai/ai_widgets.dart';
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
+import 'package:brainly_life/features/study_planner/logic/plan_generation_service.dart';
 import 'package:brainly_life/features/study_planner/logic/plan_wizard_cubit.dart';
 import 'package:brainly_life/features/study_planner/logic/plan_wizard_state.dart';
-import 'package:brainly_life/features/study_planner/presentation/widgets/plan_wizard_widgets.dart';
-import 'package:brainly_life/features/study_planner/presentation/widgets/topic_tile.dart';
-import 'package:brainly_life/features/study_planner/logic/plan_generation_service.dart';
 import 'package:brainly_life/features/study_planner/presentation/screens/plan_preview_screen.dart';
 import 'package:brainly_life/features/study_planner/presentation/study_planner_paths.dart';
+import 'package:brainly_life/features/study_planner/presentation/widgets/plan_wizard_widgets.dart';
+import 'package:brainly_life/features/study_planner/presentation/widgets/topic_tile.dart';
 import 'package:brainly_life/injection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -57,7 +58,7 @@ class PlanWizardView extends StatelessWidget {
     cubit.previewClosed();
     switch (result) {
       case PlanPreviewResult.saved:
-        AppSnackBar.success(context, 'Study plan saved');
+        AppSnackBar.success(context, AppStrings.studyPlanSaved);
         context.pop();
       case PlanPreviewResult.regenerate:
         cubit.generate();
@@ -80,7 +81,9 @@ class PlanWizardView extends StatelessWidget {
           },
           child: Scaffold(
             // The back arrow goes through PopScope: step 2 -> step 1.
-            appBar: const BaseetAppBar.inner(title: 'New study plan'),
+            appBar: const BaseetAppBar.inner(
+              title: AppStrings.studyNewPlanTitle,
+            ),
             body: switch (state.status) {
               PlanWizardStatus.loading => const LoadingView(),
               PlanWizardStatus.loadFailed => ErrorView(
@@ -89,11 +92,9 @@ class PlanWizardView extends StatelessWidget {
               ),
               PlanWizardStatus.nothingToPlan => EmptyView(
                 icon: Icons.event_note_rounded,
-                title: 'Nothing to plan yet',
-                message:
-                    'Add a subject with an exam from tomorrow on, and the '
-                    'topics you still need to study.',
-                actionLabel: 'Back to subjects',
+                title: AppStrings.studyNothingToPlanTitle,
+                message: AppStrings.studyNothingToPlanMessage,
+                actionLabel: AppStrings.studyBackToSubjects,
                 onAction: () => context.pop(),
               ),
               _ =>
@@ -120,9 +121,9 @@ class _ChooseStep extends StatelessWidget {
     final p = context.palette;
     return _StepLayout(
       step: 1,
-      title: 'Choose what to study',
+      title: AppStrings.studyChooseWhatToStudy,
       button: AppButton(
-        label: 'Continue',
+        label: AppStrings.studyContinue,
         onPressed: state.canContinue ? cubit.next : null,
       ),
       children: [
@@ -133,7 +134,7 @@ class _ChooseStep extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Exam ${_examLabel(item.examDateKey)}',
+                  AppStrings.studyExamLabel(_examLabel(item.examDateKey)),
                   style: context.text.bodySmall?.copyWith(
                     color: p.textSecondary,
                   ),
@@ -141,7 +142,7 @@ class _ChooseStep extends StatelessWidget {
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
-                  title: const Text('All topics'),
+                  title: const Text(AppStrings.studyAllTopics),
                   tristate: true,
                   value: _subjectValue(item),
                   onChanged: (_) => cubit.toggleSubject(item.subject.id),
@@ -152,8 +153,10 @@ class _ChooseStep extends StatelessWidget {
                     controlAffinity: ListTileControlAffinity.leading,
                     title: Text(topic.title),
                     subtitle: Text(
-                      '${topicStatusLabel(topic.status)} · '
-                      'Est. ${formatStudyMinutes(topic.estimatedMinutes)}',
+                      AppStrings.studyTopicSubtitle(
+                        topicStatusLabel(topic.status),
+                        formatStudyMinutes(topic.estimatedMinutes),
+                      ),
                     ),
                     value: state.isSelected(topic),
                     onChanged: (_) => cubit.toggleTopic(topic.id),
@@ -184,15 +187,7 @@ class _TimeStep extends StatelessWidget {
 
   /// Saturday first, as in the design (and the Egyptian week).
   static const List<int> _weekOrder = [6, 7, 1, 2, 3, 4, 5];
-  static const List<String> _dayNames = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
-  ];
+  static const List<String> _dayNames = AppStrings.studyWeekdaysShort;
 
   Future<void> _pickHours(BuildContext context, int weekday) async {
     final cubit = context.read<PlanWizardCubit>();
@@ -214,9 +209,9 @@ class _TimeStep extends StatelessWidget {
 
     return _StepLayout(
       step: 2,
-      title: 'Set your time',
+      title: AppStrings.studySetYourTime,
       button: AppButton(
-        label: 'Generate plan',
+        label: AppStrings.studyGenerate,
         icon: Icons.auto_awesome_rounded,
         isLoading: generating,
         onPressed: generating || !state.hasStudyTime ? null : cubit.generate,
@@ -233,7 +228,7 @@ class _TimeStep extends StatelessWidget {
           const SizedBox(height: AppSpacing.s4),
         ],
         WizardSection(
-          title: 'Exam dates',
+          title: AppStrings.studyExamDates,
           child: Column(
             children: [
               for (final item in state.selectedSubjects)
@@ -257,7 +252,7 @@ class _TimeStep extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.s4),
         WizardSection(
-          title: 'Hours per day',
+          title: AppStrings.studyHoursPerDay,
           child: Row(
             children: [
               for (final weekday in _weekOrder)
@@ -281,20 +276,23 @@ class _TimeStep extends StatelessWidget {
         if (!state.hasStudyTime) ...[
           const SizedBox(height: AppSpacing.s2),
           Text(
-            'Give at least one day some study time.',
+            AppStrings.studyNeedStudyTime,
             style: context.text.bodySmall?.copyWith(color: p.error),
           ),
         ],
         const SizedBox(height: AppSpacing.s4),
         WizardSection(
-          title: 'Session length',
+          title: AppStrings.studySessionLength,
           child: SizedBox(
             width: double.infinity,
             child: SegmentedButton<int>(
               showSelectedIcon: false,
               segments: [
                 for (final minutes in PlanWizardCubit.sessionLengths)
-                  ButtonSegment(value: minutes, label: Text('$minutes min')),
+                  ButtonSegment(
+                    value: minutes,
+                    label: Text(AppStrings.studyMinutes(minutes)),
+                  ),
               ],
               selected: {state.maxSessionMinutes},
               onSelectionChanged: generating
@@ -310,7 +308,7 @@ class _TimeStep extends StatelessWidget {
             const SizedBox(width: AppSpacing.s2),
             Expanded(
               child: Text(
-                'Your plan is generated by AI. You can edit it before saving.',
+                AppStrings.studyAiNote,
                 style: context.text.bodySmall?.copyWith(color: p.textSecondary),
               ),
             ),

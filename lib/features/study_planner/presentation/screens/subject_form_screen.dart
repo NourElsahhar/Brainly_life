@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
@@ -5,7 +6,6 @@ import 'package:brainly_life/features/study_planner/logic/subject_form_cubit.dar
 import 'package:brainly_life/features/study_planner/logic/subject_form_state.dart';
 import 'package:brainly_life/injection.dart';
 import 'package:clock/clock.dart';
-import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';

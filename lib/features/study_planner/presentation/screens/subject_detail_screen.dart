@@ -1,16 +1,16 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
 import 'package:brainly_life/features/study_planner/data/models/topic_model.dart';
 import 'package:brainly_life/features/study_planner/logic/subject_detail_cubit.dart';
 import 'package:brainly_life/features/study_planner/logic/subject_detail_state.dart';
+import 'package:brainly_life/features/study_planner/logic/topic_form_state.dart';
 import 'package:brainly_life/features/study_planner/presentation/study_planner_paths.dart';
 import 'package:brainly_life/features/study_planner/presentation/widgets/subject_header_card.dart';
 import 'package:brainly_life/features/study_planner/presentation/widgets/topic_tile.dart';
 import 'package:brainly_life/injection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:brainly_life/features/study_planner/logic/topic_form_state.dart';
-import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:go_router/go_router.dart';
 
 /// The page of one subject. Closes with the subject name when the subject

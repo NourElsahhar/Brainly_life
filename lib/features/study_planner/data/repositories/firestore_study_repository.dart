@@ -12,6 +12,7 @@
 
 import 'dart:async';
 
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/errors/failure.dart';
 import 'package:brainly_life/core/errors/firebase_error_mapper.dart';
 import 'package:brainly_life/core/errors/result.dart';
@@ -115,9 +116,7 @@ class FirestoreStudyRepository
     if (sessions.any((session) => session.planId != plan.id)) {
       return Future.value(
         const Result.failure(
-          ValidationFailure(
-            userMessage: 'Every session must belong to the plan being saved.',
-          ),
+          ValidationFailure(userMessage: AppStrings.studySessionsWrongPlan),
         ),
       );
     }
@@ -156,8 +155,7 @@ class FirestoreStudyRepository
       return Future.value(
         const Result.failure(
           ValidationFailure(
-            userMessage:
-                'Every session must belong to the plan being adjusted.',
+            userMessage: AppStrings.studySessionsWrongAdjustedPlan,
           ),
         ),
       );
@@ -230,7 +228,7 @@ class FirestoreStudyRepository
     if (minutes <= 0) {
       return Future.value(
         const Result.failure(
-          ValidationFailure(userMessage: 'Minutes must be greater than zero.'),
+          ValidationFailure(userMessage: AppStrings.studyMinutesMustBePositive),
         ),
       );
     }
