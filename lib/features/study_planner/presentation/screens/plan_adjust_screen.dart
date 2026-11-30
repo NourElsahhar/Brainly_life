@@ -1,5 +1,6 @@
 import 'package:brainly_life/core/ai/ai_failures.dart';
 import 'package:brainly_life/core/ai/ai_widgets.dart';
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
@@ -54,7 +55,7 @@ class PlanAdjustView extends StatelessWidget {
     cubit.previewClosed();
     switch (result) {
       case PlanPreviewResult.saved:
-        AppSnackBar.success(context, 'Plan updated');
+        AppSnackBar.success(context, AppStrings.studyPlanUpdated);
         context.pop();
       case PlanPreviewResult.regenerate:
         await cubit.generate();
@@ -66,7 +67,7 @@ class PlanAdjustView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const BaseetAppBar.inner(title: 'Adjust your plan'),
+      appBar: const BaseetAppBar.inner(title: AppStrings.studyAdjustTitle),
       body: BlocConsumer<PlanAdjustCubit, PlanAdjustState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: _onStateChanged,
@@ -78,16 +79,16 @@ class PlanAdjustView extends StatelessWidget {
           ),
           PlanAdjustStatus.noPlan => EmptyView(
             icon: Icons.event_note_rounded,
-            title: 'No study plan yet',
-            message: 'Make a plan first, then you can adjust it.',
-            actionLabel: 'Back',
+            title: AppStrings.studyNoPlanTitle,
+            message: AppStrings.studyAdjustNoPlanMessage,
+            actionLabel: AppStrings.studyBack,
             onAction: () => context.pop(),
           ),
           PlanAdjustStatus.nothingToAdjust => EmptyView(
             icon: Icons.task_alt_rounded,
-            title: 'Nothing left to adjust',
-            message: 'Every topic in this plan is done, or its exams are over.',
-            actionLabel: 'Back',
+            title: AppStrings.studyNothingToAdjustTitle,
+            message: AppStrings.studyNothingToAdjustMessage,
+            actionLabel: AppStrings.studyBack,
             onAction: () => context.pop(),
           ),
           _ => _Options(state: state),
@@ -104,15 +105,7 @@ class _Options extends StatelessWidget {
 
   /// Saturday first, as in the wizard.
   static const List<int> _weekOrder = [6, 7, 1, 2, 3, 4, 5];
-  static const List<String> _dayNames = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
-  ];
+  static const List<String> _dayNames = AppStrings.studyWeekdaysShort;
 
   Future<void> _pickHours(BuildContext context, int weekday) async {
     final cubit = context.read<PlanAdjustCubit>();
@@ -164,7 +157,7 @@ class _Options extends StatelessWidget {
           const SizedBox(height: AppSpacing.s4),
         ],
         _OptionCard(
-          label: 'Spread missed sessions over the next days',
+          label: AppStrings.studySpreadMissed,
           selected: state.option == AdjustOption.spreadMissed,
           onTap: busy
               ? null
@@ -172,7 +165,7 @@ class _Options extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.s3),
         _OptionCard(
-          label: 'Change my available hours',
+          label: AppStrings.studyChangeHours,
           selected: state.option == AdjustOption.changeHours,
           onTap: busy
               ? null
@@ -181,7 +174,7 @@ class _Options extends StatelessWidget {
         if (state.option == AdjustOption.changeHours) ...[
           const SizedBox(height: AppSpacing.s3),
           WizardSection(
-            title: 'Hours per day',
+            title: AppStrings.studyHoursPerDay,
             child: Row(
               children: [
                 for (final weekday in _weekOrder)
@@ -205,7 +198,7 @@ class _Options extends StatelessWidget {
           if (!state.hasStudyTime) ...[
             const SizedBox(height: AppSpacing.s2),
             Text(
-              'Give at least one day some study time.',
+              AppStrings.studyNeedStudyTime,
               style: context.text.bodySmall?.copyWith(color: p.error),
             ),
           ],
@@ -220,7 +213,9 @@ class _Options extends StatelessWidget {
               const SizedBox(width: AppSpacing.s4),
               Expanded(
                 child: Text(
-                  'Available from: ${formatDayLabel(state.availableFrom)}',
+                  AppStrings.studyAvailableFrom(
+                    formatDayLabel(state.availableFrom),
+                  ),
                   style: context.text.bodyLarge,
                 ),
               ),
@@ -230,7 +225,7 @@ class _Options extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.s6),
         AppButton(
-          label: 'Update remaining sessions',
+          label: AppStrings.studyUpdateRemaining,
           icon: Icons.auto_awesome_rounded,
           isLoading: busy,
           onPressed: state.canGenerate ? cubit.generate : null,
@@ -239,7 +234,7 @@ class _Options extends StatelessWidget {
         Center(
           child: TextButton(
             onPressed: busy ? null : () => context.pop(),
-            child: const Text('Cancel'),
+            child: const Text(AppStrings.studyCancel),
           ),
         ),
       ],
@@ -260,9 +255,8 @@ class _Banner extends StatelessWidget {
     final missed = missedCount > 0;
     final color = missed ? p.warning : p.primary;
     final title = missed
-        ? 'You missed $missedCount '
-              '${missedCount == 1 ? 'session' : 'sessions'}.'
-        : "You're on track.";
+        ? AppStrings.studyMissedSessions(missedCount)
+        : AppStrings.studyOnTrack;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.s5),
@@ -289,7 +283,9 @@ class _Banner extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${formatStudyMinutes(remainingMinutes)} of study left.',
+                  AppStrings.studyStudyLeft(
+                    formatStudyMinutes(remainingMinutes),
+                  ),
                   style: context.text.bodyMedium?.copyWith(
                     color: p.textSecondary,
                   ),

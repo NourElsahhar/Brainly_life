@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
@@ -19,17 +20,17 @@ String formatShortDate(String dateKey) =>
 
 /// A short, friendly text for a problem the validator found.
 String planProblemLabel(PlanViolationType type) => switch (type) {
-  PlanViolationType.sessionInPast => 'This time has already passed',
-  PlanViolationType.overlappingSessions => 'Overlaps another session',
-  PlanViolationType.dailyLimitExceeded => 'More than your hours for this day',
-  PlanViolationType.durationOutOfRange => 'A session must be 10 to 180 minutes',
-  PlanViolationType.exceedsMaxSession => 'Longer than your session length',
-  PlanViolationType.onOrAfterExamDay => 'On or after the exam day',
-  PlanViolationType.dayOff => 'This is one of your days off',
-  PlanViolationType.dateOutsidePlanDays => 'Outside the plan dates',
+  PlanViolationType.sessionInPast => AppStrings.studyProblemInPast,
+  PlanViolationType.overlappingSessions => AppStrings.studyProblemOverlap,
+  PlanViolationType.dailyLimitExceeded => AppStrings.studyProblemDailyLimit,
+  PlanViolationType.durationOutOfRange => AppStrings.studyProblemDuration,
+  PlanViolationType.exceedsMaxSession => AppStrings.studyProblemMaxSession,
+  PlanViolationType.onOrAfterExamDay => AppStrings.studyProblemExamDay,
+  PlanViolationType.dayOff => AppStrings.studyProblemDayOff,
+  PlanViolationType.dateOutsidePlanDays => AppStrings.studyProblemOutsidePlan,
   PlanViolationType.unknownSubject ||
   PlanViolationType.unknownTopic ||
-  PlanViolationType.topicSubjectMismatch => 'Unknown subject or topic',
+  PlanViolationType.topicSubjectMismatch => AppStrings.studyProblemUnknown,
 };
 
 /// The purple banner on top: "18 sessions · 14 h · 21 Nov – 2 Dec".
@@ -142,12 +143,12 @@ class PreviewSessionTile extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Edit session',
+            tooltip: AppStrings.studyEditSession,
             icon: Icon(Icons.edit_outlined, color: p.iconMuted),
             onPressed: onEdit,
           ),
           IconButton(
-            tooltip: 'Remove session',
+            tooltip: AppStrings.studyRemoveSession,
             icon: Icon(Icons.close_rounded, color: p.iconMuted),
             onPressed: onRemove,
           ),
@@ -248,7 +249,7 @@ class _SessionEditSheetState extends State<_SessionEditSheet> {
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.schedule_rounded, color: p.primary),
-                title: const Text('Start time'),
+                title: const Text(AppStrings.studyStartTime),
                 trailing: Text(
                   formatClockTime(_startMinute),
                   style: context.text.titleMedium,
@@ -257,7 +258,7 @@ class _SessionEditSheetState extends State<_SessionEditSheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.s2),
-            Text('Length', style: context.text.titleSmall),
+            Text(AppStrings.studyLength, style: context.text.titleSmall),
             const SizedBox(height: AppSpacing.s2),
             Wrap(
               spacing: AppSpacing.s2,
@@ -265,7 +266,7 @@ class _SessionEditSheetState extends State<_SessionEditSheet> {
               children: [
                 for (final m in _options)
                   ChoiceChip(
-                    label: Text('$m min'),
+                    label: Text(AppStrings.studyMinutes(m)),
                     selected: m == _minutes,
                     onSelected: (_) => setState(() => _minutes = m),
                   ),
@@ -273,7 +274,7 @@ class _SessionEditSheetState extends State<_SessionEditSheet> {
             ),
             const SizedBox(height: AppSpacing.s6),
             AppButton(
-              label: 'Done',
+              label: AppStrings.studyDone,
               onPressed: () =>
                   Navigator.of(context)
                       .pop((startMinute: _startMinute, minutes: _minutes)),

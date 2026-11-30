@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
 import 'package:brainly_life/features/study_planner/data/models/study_session_model.dart';
@@ -52,12 +53,10 @@ class PlanPreviewView extends StatelessWidget {
   Future<void> _leave(BuildContext context) async {
     final leave = await ConfirmDialog.show(
       context,
-      title: 'Leave without saving?',
-      message:
-          'This plan is not saved yet. Making a new one uses another of '
-          "today's AI plans.",
-      confirmLabel: 'Leave',
-      cancelLabel: 'Stay',
+      title: AppStrings.studyLeaveTitle,
+      message: AppStrings.studyLeaveMessage,
+      confirmLabel: AppStrings.studyLeave,
+      cancelLabel: AppStrings.studyStay,
       isDestructive: true,
     );
     if (leave && context.mounted) Navigator.of(context).pop();
@@ -66,13 +65,11 @@ class PlanPreviewView extends StatelessWidget {
   Future<void> _regenerate(BuildContext context) async {
     final confirmed = await ConfirmDialog.show(
       context,
-      title: 'Make a new plan?',
-      message:
-          'The AI makes a new plan with the same choices. Your changes to '
-          'this one are lost.',
+      title: AppStrings.studyNewPlanConfirmTitle,
+      message: AppStrings.studyRegenerateMessage,
       // Short labels: both buttons must fit on a small phone.
-      confirmLabel: 'New plan',
-      cancelLabel: 'Keep',
+      confirmLabel: AppStrings.studyNewPlan,
+      cancelLabel: AppStrings.studyKeep,
     );
     if (confirmed && context.mounted) {
       Navigator.of(context).pop(PlanPreviewResult.regenerate);
@@ -115,8 +112,8 @@ class PlanPreviewView extends StatelessWidget {
             // The back arrow asks first too: it goes through PopScope.
             appBar: BaseetAppBar.inner(
               title: context.read<PlanPreviewCubit>().isAdjustment
-                  ? 'Your adjusted plan'
-                  : 'Your plan',
+                  ? AppStrings.studyYourAdjustedPlan
+                  : AppStrings.studyYourPlan,
             ),
             body: Column(
               children: [
@@ -163,10 +160,8 @@ class _PlanList extends StatelessWidget {
     if (days.isEmpty) {
       return const EmptyView(
         icon: Icons.event_busy_rounded,
-        title: 'No sessions left',
-        message:
-            'Regenerate to get a new plan, or go back to change your '
-            'choices.',
+        title: AppStrings.studyNoSessionsLeftTitle,
+        message: AppStrings.studyNoSessionsLeftMessage,
       );
     }
 
@@ -179,7 +174,7 @@ class _PlanList extends StatelessWidget {
           const SizedBox(height: AppSpacing.s6),
           Text(
             entry.key == todayKey
-                ? 'Today · ${formatDayLabel(entry.key)}'
+                ? AppStrings.studyToday(formatDayLabel(entry.key))
                 : formatDayLabel(entry.key),
             style: context.text.titleLarge,
           ),
@@ -197,7 +192,7 @@ class _PlanList extends StatelessWidget {
               title: _titleOf(state, session),
               subtitle:
                   '${formatClockTime(cubit.startMinuteOf(session))} · '
-                  '${session.plannedMinutes} min',
+                  '${AppStrings.studyMinutes(session.plannedMinutes)}',
               color: Color(
                 state.subjects[session.subjectId]?.colorValue ??
                     p.iconMuted.toARGB32(),
@@ -221,7 +216,7 @@ class _PlanList extends StatelessWidget {
     final first = formatShortDate(state.sessions.first.dateKey);
     final last = formatShortDate(state.sessions.last.dateKey);
     return [
-      '$count ${count == 1 ? 'session' : 'sessions'}',
+      AppStrings.studySessionCount(count),
       formatStudyMinutes(state.totalMinutes),
       first == last ? first : '$first – $last',
     ].join(' · ');
@@ -242,7 +237,7 @@ class _Buttons extends StatelessWidget {
       children: [
         if (state.sessions.isNotEmpty && !state.isValid) ...[
           Text(
-            'Fix the marked sessions to save the plan.',
+            AppStrings.studyFixToSave,
             style: context.text.bodySmall?.copyWith(color: p.error),
           ),
           const SizedBox(height: AppSpacing.s2),
@@ -251,7 +246,7 @@ class _Buttons extends StatelessWidget {
           children: [
             Expanded(
               child: AppButton(
-                label: 'Regenerate',
+                label: AppStrings.studyRegenerate,
                 type: AppButtonType.secondary,
                 onPressed: onRegenerate,
               ),
@@ -259,7 +254,7 @@ class _Buttons extends StatelessWidget {
             const SizedBox(width: AppSpacing.s3),
             Expanded(
               child: AppButton(
-                label: 'Save plan',
+                label: AppStrings.studySavePlan,
                 isLoading: state.status == PlanPreviewStatus.saving,
                 onPressed: state.canSave
                     ? context.read<PlanPreviewCubit>().save
@@ -275,7 +270,9 @@ class _Buttons extends StatelessWidget {
 
 /// "Physics · Forces".
 String _titleOf(PlanPreviewState state, StudySession session) {
-  final subject = state.subjects[session.subjectId]?.name ?? 'Subject';
-  final topic = state.topics[session.topicId]?.title ?? 'Topic';
+  final subject =
+      state.subjects[session.subjectId]?.name ?? AppStrings.studyUnknownSubject;
+  final topic =
+      state.topics[session.topicId]?.title ?? AppStrings.studyUnknownTopic;
   return '$subject · $topic';
 }
