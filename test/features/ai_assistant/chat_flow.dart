@@ -17,7 +17,7 @@ Future<void> confirmTaskFromChat(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('Baseet AI'));
   await tester.pumpAndSettle();
-  expect(find.text('Plan my day'), findsOneWidget);
+  expect(find.text('What do I study today?'), findsOneWidget);
   await tester.enterText(find.byType(TextField), 'Create task: Read chapter 2');
   await tester.tap(find.byTooltip('Send'));
   await tester.pumpAndSettle();
