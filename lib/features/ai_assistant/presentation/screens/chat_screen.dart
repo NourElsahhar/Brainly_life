@@ -1,18 +1,29 @@
-import 'package:flutter/material.dart';
+// The Baseet AI chat screen (design: baseet_ai_chat.html).
+//
+//   empty       -> glowing logo, "Hi! I'm Baseet AI", 4 suggestion cards
+//   messages    -> user bubbles (right) and AI cards (left) with study
+//                  sessions as cards, action pills, copy and time
+//   sending     -> animated "Baseet AI is thinking…" bubble
+//   error       -> friendly card with "Try again"
+//   daily limit -> banner above a locked input
+//
+// The widgets are in ../widgets/chat_widgets.dart. The logic (ChatCubit,
+// AiActionHandler) did not change.
+
+import 'package:brainly_life/core/ai/ai.dart';
 import 'package:brainly_life/core/routes/app_routes.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/widgets/widgets.dart';
-
-import '../../../../core/ai/ai_widgets.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/theme/theme.dart';
+import '../../../../core/errors/failure.dart';
+import '../../../../core/widgets/widgets.dart';
 import '../../data/models/chat_message.dart';
 import '../../logic/ai_action_handler.dart';
 import '../../logic/chat_cubit.dart';
 import '../../logic/chat_state.dart';
+import '../widgets/chat_widgets.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
@@ -35,6 +46,9 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _handlingAction = false;
   String? _validation;
 
+  /// Messages already on screen, so only new ones animate in.
+  final _shown = <String>{};
+
   @override
   void dispose() {
     _input.dispose();
@@ -48,7 +62,7 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() => _validation = AppStrings.messageLength);
       return;
     }
-    _input.clear();
+    if (prompt == null) _input.clear();
     setState(() => _validation = null);
     context.read<ChatCubit>().send(text);
   }
@@ -91,193 +105,138 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  static bool _isKind(Failure failure, AiErrorCode kind) =>
+      failure is AiGatewayFailure && failure.kind == kind;
+
+  /// "Today", "Yesterday" or the date, for the separator pill.
+  static String _dayLabel(DateTime time) {
+    final local = time.toLocal();
+    final now = DateTime.now();
+    final day = DateTime(local.year, local.month, local.day);
+    final today = DateTime(now.year, now.month, now.day);
+    final diff = today.difference(day).inDays;
+    if (diff == 0) return AppStrings.chatToday;
+    if (diff == 1) return AppStrings.chatYesterday;
+    return '${local.day}/${local.month}/${local.year}';
+  }
+
   @override
   Widget build(BuildContext context) => BlocConsumer<ChatCubit, ChatState>(
-    listener: (_, state) => WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _scroll.hasClients) {
-        _scroll.jumpTo(_scroll.position.maxScrollExtent);
-      }
-    }),
+    listener: (_, _) => _scrollToEnd(),
     builder: (context, state) {
       final cubit = context.read<ChatCubit>();
       final messages = switch (state) {
         ChatLoaded(:final messages) || ChatError(:final messages) => messages,
         _ => const <ChatMessage>[],
       };
+      final sending = state is ChatLoaded && state.isSending;
       final busy =
           state is ChatInitial ||
           state is ChatLoading ||
           state is ChatLoaded && (state.isSending || state.isClearing);
+      final limitReached =
+          state is ChatError && _isKind(state.failure, AiErrorCode.rateLimited);
+      final lastAssistant = messages.lastIndexWhere(
+        (m) => m.role == ChatRole.assistant,
+      );
+
       return Scaffold(
-        appBar: AppBar(
-          title: Row(
-            children: [
-              Icon(Icons.auto_awesome, color: context.palette.primary),
-              const SizedBox(width: 8),
-              const Text(AppStrings.brainlyAi),
-            ],
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'Weekly analytics',
-              icon: const Icon(Icons.insights_outlined),
-              onPressed: () => context.push(AppRoutes.analytics),
-            ),
-            IconButton(
-              tooltip: AppStrings.clearConversation,
-              icon: const Icon(Icons.delete_outline),
-              onPressed: busy || messages.isEmpty
-                  ? null
-                  : () async {
-                      final confirmed = await _confirm(
-                        AppStrings.clearConversation,
-                        AppStrings.clearConversationPrompt,
-                      );
-                      if (confirmed && mounted) await cubit.clear();
-                    },
-            ),
-          ],
+        appBar: ChatTopBar(
+          onAnalytics: () => context.push(AppRoutes.analytics),
+          onNewChat: busy || messages.isEmpty
+              ? null
+              : () async {
+                  final confirmed = await _confirm(
+                    AppStrings.clearConversation,
+                    AppStrings.clearConversationPrompt,
+                  );
+                  if (confirmed && mounted) {
+                    _shown.clear();
+                    await cubit.clear();
+                  }
+                },
         ),
         body: SafeArea(
+          top: false,
           child: Column(
             children: [
               Expanded(
-                child: ListView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.all(AppSpacing.screenMargin),
-                  children: [
-                    if (state is ChatInitial || state is ChatLoading)
-                      const Center(child: CircularProgressIndicator()),
-                    if (state is ChatEmpty) ...[
-                      const SizedBox(height: 48),
-                      Center(
-                        child: CircleAvatar(
-                          radius: 46,
-                          backgroundColor: context.palette.primaryCTA,
-                          child: Icon(
-                            Icons.auto_awesome,
-                            size: 52,
-                            color: context.palette.primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        'Hi, how can I help?',
-                        textAlign: TextAlign.center,
-                        style: context.text.headlineSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Ask about your studies, tasks or habits.',
-                        textAlign: TextAlign.center,
-                        style: context.text.bodySmall?.copyWith(
-                          color: context.palette.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 28),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        alignment: WrapAlignment.center,
-                        children: [
-                          for (final item in [
-                            (Icons.calendar_month_outlined, 'Plan my day'),
-                            (
-                              Icons.menu_book_outlined,
-                              'Explain a topic simply',
-                            ),
-                            (Icons.track_changes, 'Help me focus'),
-                            (Icons.science_outlined, 'Quiz me on physics'),
-                          ])
-                            SizedBox(
-                              width: 155,
-                              child: AppCard(
-                                compact: true,
-                                onTap: () => _submit(item.$2),
-                                child: Column(
-                                  children: [
-                                    Icon(
-                                      item.$1,
-                                      color: context.palette.primary,
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      item.$2,
-                                      textAlign: TextAlign.center,
-                                      style: context.text.bodySmall,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                    for (final message in messages) _message(message),
-                    if (state is ChatLoaded && state.isSending)
-                      const AiLoadingBubble(),
-                    if (state is ChatLoaded && state.isClearing)
-                      const LinearProgressIndicator(),
-                    if (state is ChatError)
-                      AiErrorCard(
-                        failure: state.failure,
-                        onRetry: state.canRetry ? cubit.retry : null,
-                      ),
-                  ],
-                ),
-              ),
-              if (messages.isNotEmpty)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
+                child: switch (state) {
+                  ChatInitial() || ChatLoading() => const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                  ChatEmpty() => SingleChildScrollView(
+                    child: ChatEmptyHero(onSuggestion: _submit),
+                  ),
+                  _ => ListView(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                     children: [
-                      for (final prompt in [
-                        'Plan my day',
-                        'Explain a topic',
-                        'Motivate me',
-                      ])
+                      for (var i = 0; i < messages.length; i++) ...[
+                        if (i == 0 ||
+                            _dayLabel(messages[i].createdAt) !=
+                                _dayLabel(messages[i - 1].createdAt))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: ChatDaySeparator(
+                              label: _dayLabel(messages[i].createdAt),
+                            ),
+                          ),
                         Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ActionChip(
-                            label: Text(prompt),
-                            onPressed: busy ? null : () => _submit(prompt),
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: _animated(messages[i], i == lastAssistant),
+                        ),
+                      ],
+                      if (sending)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 16),
+                          child: ChatAppear(child: ThinkingBubble()),
+                        ),
+                      if (state is ChatLoaded && state.isClearing)
+                        const LinearProgressIndicator(),
+                      if (state is ChatError && !limitReached)
+                        ChatAppear(
+                          child: ChatErrorCard(
+                            title:
+                                _isKind(
+                                  state.failure,
+                                  AiErrorCode.providerUnavailable,
+                                )
+                                ? AppStrings.chatBusyTitle
+                                : AppStrings.chatErrorTitle,
+                            message: state.failure.userMessage,
+                            onRetry: state.canRetry ? cubit.retry : null,
                           ),
                         ),
                     ],
                   ),
-                ),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.s3),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: AppTextField(
-                        controller: _input,
-                        enabled: !busy,
-                        maxLines: 2,
-                        maxLength: ChatCubit.maxMessageLength,
-                        label: '',
-                        hint: 'Ask Baseet AI...',
-                        errorText: _validation,
-                        onSubmitted: (_) => _submit(),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: AppStrings.send,
-                      onPressed: busy ? null : _submit,
-                      icon: Icon(
-                        Icons.send_rounded,
-                        color: context.palette.primary,
-                      ),
-                    ),
-                  ],
-                ),
+                },
               ),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: AiDisclaimer(),
+              ChatComposer(
+                controller: _input,
+                onSend: _submit,
+                onQuickPrompt: _submit,
+                busy: busy,
+                locked: limitReached,
+                showQuickChips: messages.isNotEmpty,
+                maxLength: ChatCubit.maxMessageLength,
+                errorText: _validation,
+                limitBanner: limitReached
+                    ? DailyLimitBanner(
+                        limit: GeminiAiClient.dailyLimits[AiFeature.chat]!,
+                      )
+                    : null,
               ),
             ],
           ),
@@ -286,78 +245,21 @@ class _ChatScreenState extends State<ChatScreen> {
     },
   );
 
-  Widget _message(ChatMessage message) {
-    final assistant = message.role == ChatRole.assistant;
-    return Align(
-      alignment: assistant
-          ? AlignmentDirectional.centerStart
-          : AlignmentDirectional.centerEnd,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppSpacing.s8 * 20),
-        child: AppCard(
-          color: assistant
-              ? context.palette.surface
-              : context.palette.primaryCTA,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s3),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SelectionArea(
-                  child: Text(
-                    message.text,
-                    style: TextStyle(
-                      color: assistant
-                          ? context.palette.textPrimary
-                          : context.palette.onPrimary,
-                    ),
-                  ),
-                ),
-                if (assistant) ...[
-                  const AiDisclaimer(),
-                  Wrap(
-                    spacing: AppSpacing.s2,
-                    children: [
-                      for (
-                        var index = 0;
-                        index < message.actions.length;
-                        index++
-                      )
-                        ActionChip(
-                          label: Text(_label(message.actions[index].type)),
-                          onPressed:
-                              _handlingAction ||
-                                  _completed.contains((message.id, index))
-                              ? null
-                              : () => _runAction(message, index),
-                        ),
-                    ],
-                  ),
-                ],
-                if (assistant)
-                  IconButton(
-                    tooltip: AppStrings.copyMessage,
-                    icon: const Icon(Icons.copy_outlined),
-                    onPressed: () async {
-                      await Clipboard.setData(
-                        ClipboardData(text: message.text),
-                      );
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(AppStrings.copiedMessage),
-                          ),
-                        );
-                      }
-                    },
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  Widget _animated(ChatMessage message, bool isLastAssistant) {
+    final child = message.role == ChatRole.user
+        ? UserBubble(message: message)
+        : AssistantMessage(
+            message: message,
+            actionLabel: _label,
+            isActionDone: (index) => _completed.contains((message.id, index)),
+            onAction: _handlingAction
+                ? null
+                : (index) => _runAction(message, index),
+            showDisclaimer: isLastAssistant,
+          );
+    // Only messages that were not on screen before animate in.
+    if (_shown.add(message.id)) return ChatAppear(child: child);
+    return child;
   }
 
   String _label(AiActionType kind) => switch (kind) {

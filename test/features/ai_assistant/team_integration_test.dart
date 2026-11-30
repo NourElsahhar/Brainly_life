@@ -19,7 +19,7 @@ void main() {
     await tester.pumpAndSettle();
     getIt<GoRouter>().go('/assistant');
     await tester.pumpAndSettle();
-    expect(find.text('Hi, how can I help?'), findsOneWidget);
+    expect(find.text("Hi! I'm Baseet AI"), findsOneWidget);
     expect(find.text('Home'), findsWidgets);
     await tester.tap(find.byTooltip('Weekly analytics'));
     await tester.pumpAndSettle();

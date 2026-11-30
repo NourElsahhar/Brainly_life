@@ -24,8 +24,10 @@ import 'gemini_prompts.dart';
 
 /// The Gemini model. Change it here only.
 const String geminiModel = 'gemini-3.5-flash-lite';
+
 /// Used when [geminiModel] is too busy.
 const String fallbackModel = 'gemini-3.8-flash';
+
 /// Shows the real reason in the `flutter run` terminal (debug only).
 void _log(String message) => debugPrint('[AI] $message');
 
@@ -40,7 +42,7 @@ GeminiCall firebaseGeminiCall({String model = geminiModel}) {
         responseMimeType: 'application/json',
       ),
     );
-        try {
+    try {
       // Busy model (500 "high demand"): try again after a short wait, and
       // the last try uses the lighter model, which is usually less busy.
       for (var attempt = 0; ; attempt++) {

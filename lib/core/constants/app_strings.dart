@@ -536,4 +536,29 @@ class AppStrings {
   static const noComparison = 'Previous-week comparison unavailable';
   static const scoreChange = 'points vs. previous week';
   static const bestHabit = 'Best habit';
+
+  // Baseet AI chat (new design)
+  static const chatNewChat = 'New chat';
+  static const chatHello = "Hi! I'm Baseet AI";
+  static const chatHelloSubtitle =
+      'I know your subjects, exams and plan. Ask me anything.';
+  static const chatSuggestToday = 'What do I study today?';
+  static const chatSuggestExam = 'When is my next exam?';
+  static const chatSuggestPriorities = 'Help me prioritize my tasks';
+  static const chatSuggestMotivate = 'Motivate me';
+  static const chatQuickPlanDay = 'Plan my day';
+  static const chatQuickExplain = 'Explain a topic';
+  static const chatQuickMotivate = 'Motivate me';
+  static const chatQuickQuiz = 'Quiz me';
+  static const chatHint = 'Ask Baseet AI…';
+  static const chatThinking = 'Baseet AI is thinking…';
+  static const chatBusyTitle = 'Baseet AI is busy right now';
+  static const chatErrorTitle = 'Something went wrong';
+  static const chatTryAgain = 'Try again';
+  static String chatLimitTitle(int limit) =>
+      "You've reached today's AI limit ($limit messages).";
+  static const chatLimitSubtitle = 'Come back tomorrow.';
+  static const chatLimitHint = 'Daily limit reached';
+  static const chatToday = 'Today';
+  static const chatYesterday = 'Yesterday';
 }
