@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/errors/failure.dart';
 import 'package:brainly_life/core/errors/result.dart';
 import 'package:brainly_life/core/utils/date_key_utils.dart';
@@ -5,7 +6,6 @@ import 'package:brainly_life/features/study_planner/data/models/subject_model.da
 import 'package:brainly_life/features/study_planner/data/repositories/study_repository.dart';
 import 'package:brainly_life/features/study_planner/logic/subject_form_state.dart';
 import 'package:clock/clock.dart';
-import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Drives the new / edit subject screen.

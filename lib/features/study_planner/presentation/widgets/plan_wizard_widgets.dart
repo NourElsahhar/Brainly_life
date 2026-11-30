@@ -1,3 +1,4 @@
+import 'package:brainly_life/core/constants/app_strings.dart';
 import 'package:brainly_life/core/theme/theme.dart';
 import 'package:brainly_life/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -13,12 +14,12 @@ class WizardStepHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Semantics(
-      label: 'Step $step of $steps',
+      label: AppStrings.studyStepOf(step, steps),
       child: ExcludeSemantics(
         child: Column(
           children: [
             Text(
-              'Step $step of $steps',
+              AppStrings.studyStepOf(step, steps),
               style: context.text.bodyMedium?.copyWith(color: p.textSecondary),
             ),
             const SizedBox(height: AppSpacing.s2),
@@ -127,7 +128,7 @@ class DayHoursTile extends StatelessWidget {
                     if (isOff)
                       FittedBox(
                         child: Text(
-                          'Day off',
+                          AppStrings.studyDayOff,
                           style: context.text.labelSmall?.copyWith(
                             color: p.textSecondary,
                           ),
@@ -145,8 +146,10 @@ class DayHoursTile extends StatelessWidget {
 
   /// 0 -> "0h", 120 -> "2h", 90 -> "1.5h".
   static String hoursLabel(int minutes) {
-    if (minutes % 60 == 0) return '${minutes ~/ 60}h';
-    return '${(minutes / 60).toStringAsFixed(1)}h';
+    if (minutes % 60 == 0) {
+      return AppStrings.studyShortHours('${minutes ~/ 60}');
+    }
+    return AppStrings.studyShortHours((minutes / 60).toStringAsFixed(1));
   }
 }
 
@@ -174,7 +177,10 @@ Future<int?> showDayHoursPicker(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Study time on $dayName', style: context.text.titleMedium),
+            Text(
+              AppStrings.studyTimeOn(dayName),
+              style: context.text.titleMedium,
+            ),
             const SizedBox(height: AppSpacing.s4),
             Wrap(
               spacing: AppSpacing.s2,
@@ -184,7 +190,7 @@ Future<int?> showDayHoursPicker(
                   ChoiceChip(
                     label: Text(
                       minutes == 0
-                          ? 'Day off'
+                          ? AppStrings.studyDayOff
                           : DayHoursTile.hoursLabel(minutes),
                     ),
                     selected: minutes == current,
